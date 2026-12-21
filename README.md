@@ -45,6 +45,15 @@ flask --app app run --debug
 Open http://127.0.0.1:5000. Demo login: `demo@demo.com` / `demo1234`.
 Without `DATABASE_URL` it uses a local SQLite file; set it to a MySQL URL for production.
 
+## Deploy
+
+`render.yaml` deploys the app to Render's free plan. Set `DATABASE_URL` to a MySQL URL, for example
+TiDB Cloud Starter (MySQL-compatible, needs TLS):
+
+```
+mysql+pymysql://USER:PASSWORD@HOST:4000/workbookguard?ssl_ca=/etc/ssl/certs/ca-certificates.crt
+```
+
 ## Sample data
 
 `sample/FAR_FY2025-26_demo.xlsx` is a dummy fixed asset register (500 assets) with 20
