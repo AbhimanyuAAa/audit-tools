@@ -3,6 +3,7 @@ services:
     name: audit-tools
     runtime: python
     plan: free
+    region: singapore
     buildCommand: pip install -r requirements.txt
     # One worker: the highlighted copy is kept in memory for 30 minutes.
     startCommand: gunicorn app:app --workers 1 --threads 4 --timeout 120
