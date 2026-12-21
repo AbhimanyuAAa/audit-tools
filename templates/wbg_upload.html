@@ -1,0 +1,44 @@
+{% extends "base.html" %}
+{% block title %}WorkbookGuard{% endblock %}
+{% block body %}
+<main class="page"><div class="wrap two" style="grid-template-columns:minmax(0,1.3fr) minmax(0,1fr)">
+<div>
+<h1>WorkbookGuard</h1>
+<p class="sub">Check your working paper the way a strict senior would, before your reviewer does.</p>
+<form id="up" method="post" action="{{ url_for('wbg_scan') }}" enctype="multipart/form-data">
+<label class="drop" id="drop" for="file">
+<input id="file" name="file" type="file" accept=".xlsx,.xlsm">
+<p class="big" id="dropt">Drop your Excel file here, or click to choose</p>
+<p class="muted">.xlsx or .xlsm, up to {{ max_mb }} MB. Your file is checked in memory and never stored.</p>
+</label>
+<div class="btns"><button class="btn p" type="submit" id="go">Run the checks</button></div>
+</form>
+<div class="or">or</div>
+<form method="post" action="{{ url_for('wbg_scan') }}"><input type="hidden" name="sample" value="1">
+<button class="btn" type="submit">Try with a sample file</button>
+<span class="muted" style="margin-left:8px">A fixed asset register with 500 dummy assets</span></form>
+</div>
+<div class="panel" style="background:#fff">
+<h3 style="margin-bottom:10px">What it checks</h3>
+<ul class="checks">
+<li>Formula DNA: rows that break their column's pattern</li><li>Typed numbers over formulas</li>
+<li>Plugs hidden inside formulas</li><li>#REF!, #DIV/0!, #N/A and other errors</li>
+<li>Totals that miss rows</li><li>Hidden rows, columns and sheets</li>
+<li>White-font and invisible cells</li><li>Links to other workbooks</li>
+<li>Open items like TBD, pending or ??</li><li>Missing working paper header</li>
+<li>Typed figures with no source noted</li>
+</ul>
+</div>
+</div></main>
+<script>
+{
+const d=document.getElementById('drop'),f=document.getElementById('file'),t=document.getElementById('dropt');
+const show=()=>{if(f.files.length)t.textContent=f.files[0].name};
+f.addEventListener('change',show);
+['dragenter','dragover'].forEach(e=>d.addEventListener(e,ev=>{ev.preventDefault();d.classList.add('over')}));
+['dragleave','drop'].forEach(e=>d.addEventListener(e,ev=>{ev.preventDefault();d.classList.remove('over')}));
+d.addEventListener('drop',ev=>{f.files=ev.dataTransfer.files;show()});
+document.getElementById('up').addEventListener('submit',()=>{const b=document.getElementById('go');b.textContent='Checking...';b.disabled=true});
+}
+</script>
+{% endblock %}

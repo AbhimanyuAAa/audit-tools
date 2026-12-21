@@ -1,0 +1,58 @@
+{% extends "base.html" %}
+{% block title %}{{ scan.filename }} · WorkbookGuard{% endblock %}
+{% block body %}
+<main class="page"><div class="wrap">
+<p class="muted"><a href="{{ url_for('wbg') }}">WorkbookGuard</a> · {{ scan.created_at.strftime('%d %b %Y, %H:%M') }} UTC · {{ scan.formulas }} formulas checked{% if scan.ai_used %} · comments written by AI{% endif %}</p>
+<h1 style="overflow-wrap:anywhere">{{ scan.filename }}</h1>
+<div class="verdict {{ scan.verdict }}">
+<b>{{ labels[scan.verdict] }}</b>
+<div class="cnt"><span>{{ scan.high }} high</span><span>{{ scan.medium }} medium</span><span>{{ scan.low }} low</span></div>
+</div>
+{% if prev %}<p class="progress">Last scan of this file: {{ prev.open_count }} open issue{{ '' if prev.open_count == 1 else 's' }} → now {{ scan.open_count }}.</p>{% endif %}
+<div class="dl">
+{% if copy_ready %}<a class="btn p" href="{{ url_for('wbg_copy', scan_id=scan.id) }}">Download highlighted copy</a>{% endif %}
+<a class="btn" href="{{ url_for('wbg_report', scan_id=scan.id) }}">Download findings list</a>
+<a class="btn" href="{{ url_for('wbg') }}">Scan again</a>
+</div>
+{% if copy_ready %}<p class="muted">The highlighted copy marks each flagged cell and adds a comment. It's available for 30 minutes, because your file is never stored.</p>{% endif %}
+
+<h2 style="margin-top:28px">By sheet</h2>
+<div class="sheets">{% for s in sheets %}
+<div class="sheet"><b>{{ s.name }}</b><span class="muted">{{ s.open }} open · {{ s.formulas }} formulas{% if s.state != 'visible' %} · {{ 'very hidden' if s.state == 'veryHidden' else 'hidden' }}{% endif %}</span><br><span class="pill {{ s.verdict }}">{{ labels[s.verdict] }}</span></div>
+{% endfor %}</div>
+
+<h2>Findings</h2>
+<div class="filters">
+<label for="fs" style="margin:0">Sheet</label><select id="fs"><option value="">All sheets</option>{% for s in sheets %}<option>{{ s.name }}</option>{% endfor %}</select>
+<label for="fv" style="margin:0">Severity</label><select id="fv"><option value="">All</option><option value="high">High</option><option value="medium">Medium</option><option value="low">Low</option></select>
+<label style="margin:0;font-weight:400"><input type="checkbox" id="fo"> Hide items marked OK</label>
+</div>
+{% if not scan.findings %}<div class="empty"><h3>Nothing to fix</h3><p class="muted">Every check passed. This file is ready for your reviewer.</p></div>{% endif %}
+<div id="list">
+{% for f in scan.findings %}
+<article class="find {{ f.severity }}{% if f.dismissed %} ok{% endif %}" id="f{{ f.id }}" data-sheet="{{ f.sheet }}" data-sev="{{ f.severity }}" data-ok="{{ 1 if f.dismissed else 0 }}">
+<header><span class="pill {{ f.severity }}">{{ f.severity|title }}</span><b>{{ f.title }}</b><span class="loc">{{ f.sheet }}{% if f.cell %} · {{ f.cell }}{% endif %}</span>{% if f.impact %}<span class="imp">{{ f.impact|inr }}</span>{% endif %}</header>
+<p>{{ f.message }}</p>
+<div class="kv">
+{% if f.found %}<span class="muted">Found</span><code>{{ f.found }}</code>{% endif %}
+{% if f.expected %}<span class="muted">Expected</span><code>{{ f.expected }}</code>{% endif %}
+{% if f.fix and not f.expected %}<span class="muted">Fix</span><span>{{ f.fix }}</span>{% endif %}
+{% if f.dismissed and f.note %}<span class="muted">Your note</span><span>{{ f.note }}</span>{% endif %}
+</div>
+<form method="post" action="{{ url_for('wbg_toggle', fid=f.id) }}">
+{% if f.dismissed %}<button class="btn" type="submit">Undo "OK"</button>
+{% else %}<input name="note" placeholder="Optional note to yourself, e.g. rate changed mid-year" aria-label="Note"><button class="btn" type="submit">Mark as OK</button>{% endif %}
+</form>
+</article>
+{% endfor %}
+</div>
+</div></main>
+<script>
+{
+const fs=document.getElementById('fs'),fv=document.getElementById('fv'),fo=document.getElementById('fo');
+const run=()=>document.querySelectorAll('#list .find').forEach(a=>{
+ a.hidden=(fs.value&&a.dataset.sheet!==fs.value)||(fv.value&&a.dataset.sev!==fv.value)||(fo.checked&&a.dataset.ok==='1')});
+[fs,fv,fo].forEach(e=>e.addEventListener('change',run));
+}
+</script>
+{% endblock %}

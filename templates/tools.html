@@ -1,0 +1,18 @@
+{% extends "base.html" %}
+{% block title %}Tools{% endblock %}
+{% block body %}
+<main class="page"><div class="wrap">
+<h1>Tools</h1>
+<p class="sub">Audit tools built from real articleship work.</p>
+<div class="cards tools">
+<a class="card link" href="{{ url_for('wbg') }}" style="border-style:solid"><span class="tag">Live</span><h3>WorkbookGuard</h3><p>Self-review your Excel working paper before it goes to your reviewer. 11 checks, a clear verdict, and a highlighted copy of your file.</p><span class="more">Open</span></a>
+<div class="card"><span class="tag">Coming soon</span><h3>More tools</h3><p>New tools will appear here.</p></div>
+</div>
+{% if recent %}
+<h2 style="margin-top:40px">Recent scans</h2>
+<table class="hist"><thead><tr><th>File</th><th>When</th><th>Verdict</th><th>Open issues</th></tr></thead><tbody>
+{% for s in recent %}<tr><td><a href="{{ url_for('wbg_result', scan_id=s.id) }}">{{ s.filename }}</a></td><td>{{ s.created_at.strftime('%d %b %Y, %H:%M') }} UTC</td><td><span class="pill {{ s.verdict }}">{{ s.verdict_label }}</span></td><td>{{ s.open_count }}</td></tr>{% endfor %}
+</tbody></table>
+{% endif %}
+</div></main>
+{% endblock %}

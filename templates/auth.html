@@ -1,0 +1,23 @@
+{% extends "base.html" %}
+{% block title %}{{ 'Log in' if mode == 'login' else 'Sign up' }}{% endblock %}
+{% block body %}
+<main class="page alt" style="min-height:70vh">
+<div class="panel form">
+<h1>{{ 'Log in' if mode == 'login' else 'Create your account' }}</h1>
+<p class="sub">{{ 'Use your email and password to open the tools.' if mode == 'login' else 'Free to use. Your files are never stored.' }}</p>
+<form method="post">
+{% if mode == 'signup' %}<label for="name">Name</label><input id="name" name="name" type="text" required autocomplete="name">{% endif %}
+<label for="email">Email</label><input id="email" name="email" type="email" required autocomplete="email">
+<label for="password">Password</label><input id="password" name="password" type="password" required minlength="{{ 8 if mode == 'signup' else 1 }}" autocomplete="{{ 'current-password' if mode == 'login' else 'new-password' }}">
+{% if mode == 'signup' %}<p class="muted">At least 8 characters.</p>{% else %}<label style="font-weight:400"><input type="checkbox" name="remember"> Keep me logged in</label>{% endif %}
+<div class="btns"><button class="btn p" type="submit">{{ 'Log in' if mode == 'login' else 'Sign up' }}</button></div>
+</form>
+{% if mode == 'login' %}
+<div class="demo"><b>Just looking?</b> Use the demo account: <code>{{ demo[0] }}</code> / <code>{{ demo[1] }}</code></div>
+<p class="muted" style="margin-top:14px">New here? <a href="{{ url_for('signup_page') }}">Create an account</a></p>
+{% else %}
+<p class="muted" style="margin-top:14px">Already have an account? <a href="{{ url_for('login_page') }}">Log in</a></p>
+{% endif %}
+</div>
+</main>
+{% endblock %}

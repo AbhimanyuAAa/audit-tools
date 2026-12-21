@@ -1,0 +1,13 @@
+{% extends "base.html" %}
+{% block title %}My scans{% endblock %}
+{% block body %}
+<main class="page"><div class="wrap">
+<h1>My scans</h1>
+<p class="sub">Every scan you've run. Only results are kept, never your files.</p>
+{% if scans %}
+<div class="scroll"><table class="hist"><thead><tr><th>File</th><th>When</th><th>Verdict</th><th>High</th><th>Medium</th><th>Low</th></tr></thead><tbody>
+{% for s in scans %}<tr><td><a href="{{ url_for('wbg_result', scan_id=s.id) }}">{{ s.filename }}</a></td><td>{{ s.created_at.strftime('%d %b %Y, %H:%M') }} UTC</td><td><span class="pill {{ s.verdict }}">{{ labels[s.verdict] }}</span></td><td>{{ s.high }}</td><td>{{ s.medium }}</td><td>{{ s.low }}</td></tr>{% endfor %}
+</tbody></table></div>
+{% else %}<div class="empty"><h3>No scans yet</h3><p><a class="btn p" href="{{ url_for('wbg') }}">Run your first check</a></p></div>{% endif %}
+</div></main>
+{% endblock %}

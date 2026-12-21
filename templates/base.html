@@ -1,0 +1,26 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>{% block title %}Abhimanyu A{% endblock %}</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="{{ url_for('static', filename='style.css') }}">
+</head>
+<body class="t1">
+<nav><div class="wrap">
+<b><a href="{{ url_for('home') }}" style="text-decoration:none;color:inherit">Abhimanyu A</a></b>
+{% block homelinks %}{% endblock %}
+<span class="sp"></span>
+{% if current_user.is_authenticated %}
+<a href="{{ url_for('tools') }}" class="k">Tools</a><a href="{{ url_for('history') }}" class="k">My scans</a>
+<span class="who">{{ current_user.name }}</span><a href="{{ url_for('logout') }}" class="k">Log out</a>
+{% else %}
+<a href="{{ url_for('login_page') }}" class="k">Log in</a><a class="btn p k" href="{{ url_for('signup_page') }}" style="color:#fff">Sign up</a>
+{% endif %}
+</div></nav>
+{% with msgs = get_flashed_messages() %}{% for m in msgs %}<div class="flash">{{ m }}</div>{% endfor %}{% endwith %}
+{% block body %}{% endblock %}
+</body>
+</html>

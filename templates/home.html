@@ -1,0 +1,111 @@
+{% extends "base.html" %}
+{% block title %}Abhimanyu A{% endblock %}
+{% block homelinks %}<a href="#about">About</a><a href="#highlights">Highlights</a><a href="#tools">Tools</a><a href="#education">Education</a><a href="#contact">Contact</a>{% endblock %}
+{% block body %}
+
+
+<header class="band hero"><div class="wrap">
+<div>
+<h1>Abhimanyu A</h1>
+<div class="role">CA Finalist · Audit, Financial Reporting and Excel Automation</div>
+<div class="meta">Coimbatore, Tamil Nadu</div>
+<div class="btns"><a class="btn p" href="{{ url_for('tools') }}">See my tools</a><a class="btn" href="#contact">Get in touch</a></div>
+</div>
+<div class="panel"><dl>
+<dt>Status</dt><dd>CA Final, Nov 2026 · result awaited</dd>
+<dt>Experience</dt><dd>2 years of articleship in audit and tax</dd>
+<dt>Looking for</dt><dd>Corporate finance, financial reporting or FP&amp;A roles</dd>
+</dl></div>
+</div></header>
+
+<section class="stats band" aria-label="Quick stats"><div class="wrap">
+<div><b>2 yrs</b><span>articleship</span></div>
+<div><b>4,200+</b><span>client hours</span></div>
+<div><b>14</b><span>entities audited, ₹3,700 Cr+ combined turnover</span></div>
+<div><b>13</b><span>industries</span></div>
+</div></section>
+
+<section class="band" id="about"><div class="wrap two">
+<h2>About me</h2>
+<div>
+<p>I'm a CA Final candidate who spent two years in statutory audit, limited reviews, tax audit and GST at a peer-reviewed Coimbatore firm. I've audited 14 entities with over ₹3,700 Cr in combined turnover, including listed companies, across healthcare, auto components, textiles, dairy and more.</p>
+<p>My strength is explaining performance through consumption, cost and variance analysis, and turning what I find into clear presentations for partners and client management.</p>
+<p>I like explaining <em>why</em> the numbers moved, and when a task is repetitive, I build a tool for it. That habit is what this site is about.</p>
+</div>
+</div></section>
+
+<section class="band alt" id="highlights"><div class="wrap">
+<h2>Articleship highlights</h2>
+<div class="cards" id="hl"></div>
+</div></section>
+
+<section class="band"><div class="wrap two">
+<h2>What I build</h2>
+<div>
+<p>Excel tools that take the grind out of audit work:</p>
+<ul class="list">
+<li>A macro-driven tool that instantly turns raw TDS data into section-wise Form 3CD figures and flags every defaulting transaction</li>
+<li>An automated consumption bridge that converts a ledger, sales register and dispatch register into factor-wise movements, still run every quarter</li>
+<li>Apply payments on FIFO to flag late MSME dues and compute Section 43B(h) interest</li>
+<li>Tag a party to every transaction with fuzzy lookup</li>
+<li>Explain payroll variances from a pasted payroll register</li>
+</ul>
+<p style="margin-top:16px">Below, those ideas grow into AI-powered web apps.</p>
+</div>
+</div></section>
+
+<section class="band tools alt" id="tools"><div class="wrap">
+<h2>Tools</h2>
+<div class="cards">
+<a class="card link" href="{{ url_for('wbg') }}"><span class="tag">Live</span><h3>WorkbookGuard</h3><p>A senior's self-review for your Excel working paper. Upload it and get every broken formula, typed-over figure, short total and hidden item flagged before your reviewer sees it.</p><span class="more">Open the tool</span></a>
+<div class="card"><span class="tag">Coming soon</span><h3>More tools</h3><p>Each new tool gets its own card in this section.</p></div>
+</div>
+</div></section>
+
+<section class="band" id="skills"><div class="wrap two">
+<h2>Skills</h2>
+<div>
+<h3>Technical</h3><div class="chips" id="s1"></div>
+<h3>Tools</h3><div class="chips" id="s2"></div>
+<h3>Languages</h3><div class="chips" id="s3"></div>
+</div>
+</div></section>
+
+<section class="band alt" id="education"><div class="wrap two">
+<h2>Education</h2>
+<div class="tl" id="ed"></div>
+</div></section>
+
+<section class="band"><div class="wrap">
+<h2>Beyond work</h2>
+<div class="cards" id="bw"></div>
+</div></section>
+
+<footer class="band" id="contact"><div class="wrap">
+<div><h2 style="margin-bottom:16px">Get in touch</h2><p>abhimanyu9519@gmail.com · linkedin.com/in/a-abhimanyu095</p></div>
+<div class="btns" style="margin:0"><a class="btn p" href="mailto:abhimanyu9519@gmail.com">Email me</a><a class="btn" href="https://www.linkedin.com/in/a-abhimanyu095">LinkedIn</a></div>
+</div></footer>
+
+<script>
+{
+const $=i=>document.getElementById(i);
+const hl=[
+["₹25 Cr","Disallowances established in a dairy tax audit","Led the tax audit of a ₹2,300 Cr+ company. After the client's TDS workings failed across 4 to 5 revisions, built a macro-driven Excel tool that produced the Form 3CD figures."],
+["5.23 pts","Quarterly consumption rise explained","Built an automated factor-wise bridge for a ₹100 Cr casting company. Presented to the partner and client management, and still run every quarter."],
+["₹10 Cr","CWIP revalued at a listed hospital company","Led limited reviews for 2 quarters at a top-10 listed hospital company: fixed depreciation, rebuilt ageing for first-time provisions, and prepared the Audit Committee deck."],
+["20+","Control gaps reported to management","Across 14 entities, including segregation-of-duties failures in purchases, plus a misuse of borrowed funds reported as a CARO adverse remark."],
+["₹26 L","Disallowable expenses uncovered","Cash payments split across days to stay under the Section 40A(3) limit, and a personal expense disguised as employee accommodation."],
+["20% fewer","Mandays on a group audit","Led 4-member teams on three major engagements, and completed a group-of-companies audit without an audit manager."]];
+$('hl').innerHTML=hl.map(([n,h,p])=>`<div class="card"><span class="n">${n}</span><h3>${h}</h3><p>${p}</p></div>`).join('');
+const chips=(id,a)=>$(id).innerHTML=a.map(x=>`<span>${x}</span>`).join('');
+chips('s1',['Ind AS','AS','Schedule III','Standards on Auditing','CARO 2020','Tax audit (Form 3CD)','TDS','GST','Internal controls testing','Group audit']);
+chips('s2',['Advanced Excel','Tally','Power BI (basics)','IDEA','Microsoft Dynamics','Odoo','Prime ERP','Auditor Desk','LucaNet','Winman']);
+chips('s3',['English','Malayalam','Tamil','Hindi']);
+const ed=[["CA Final, ICAI","Nov 2026 · result awaited"],["CA Intermediate, ICAI","Nov 2023 · 60.5%, first attempt, exemptions in 4 papers"],["CA Foundation, ICAI","Nov 2022 · 73.5%, distinction"],["Class XII, CBSE","May 2022 · 96.4%, school first"],["Class X, CBSE","Apr 2020 · 91.2%"]];
+$('ed').innerHTML=ed.map(([b,s])=>`<div><b>${b}</b><span>${s}</span></div>`).join('');
+const bw=[["Best topic presenter","Trained 50+ colleagues on Ind AS, audit procedures and income tax, and won the firm's best topic presenter prize."],["Sports","Captained the school under-19 football team at the CBSE Sahodaya competition, and played in SICASA tournaments."],["Investing and learning","Invests in listed equities using fundamental research, and attended the ICAI National Conference."]];
+$('bw').innerHTML=bw.map(([h,p])=>`<div class="card"><h3>${h}</h3><p>${p}</p></div>`).join('');
+}
+</script>
+
+{% endblock %}
