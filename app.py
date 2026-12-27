@@ -448,6 +448,8 @@ def cl_run(token):
         result = cl_engine.run_analysis(tables, cur, prev, materiality, method)
         _, used_ai = cl_narr.compile_narratives(result)
         cube = cl_engine.build_cube(tables)
+        result["driver_trends"] = cl_engine.driver_trends(cube)
+        result["conclusion"] = cl_engine.conclusion(result)
     except Exception:
         app.logger.exception("CostLens analysis failed")
         flash("CostLens couldn't analyse this mapping. It works best on plain data registers "
@@ -513,7 +515,8 @@ def cl_view(aid):
     calcs = {c["calc_id"]: c for c in result.get("calcs", [])}
     return render_template("cl_result.html", a=a, r=result, cube=cube, kpis=kpis,
                            kpi_fields=kpi_fields, calcs=calcs, labels=LABELS,
-                           challenges=a.challenges(), factor_labels=cl_engine.FACTOR_LABELS)
+                           challenges=a.challenges(), factor_labels=cl_engine.FACTOR_LABELS,
+                           factor_driver=cl_engine.FACTOR_DRIVER)
 
 
 @app.route("/tools/costlens/analysis/<int:aid>/kpi", methods=["POST"])

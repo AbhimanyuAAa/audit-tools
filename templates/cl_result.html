@@ -8,6 +8,11 @@
 <h1 style="overflow-wrap:anywhere">{{ a.client_label }}</h1>
 
 {% set h = r.headline %}
+{% set dt = r.driver_trends or {} %}
+{# biggest factor + total, for tiles and the donut #}
+{% set ns = namespace(big=none, bigabs=-1, tot=0) %}
+{% for f in r.factors %}{% set fa = f.value|abs %}{% set ns.tot = ns.tot + fa %}{% if fa > ns.bigabs %}{% set ns.bigabs = fa %}{% set ns.big = f %}{% endif %}{% endfor %}
+
 {% if h %}
 {% set mv = (h.ratio_cur - h.ratio_prev) * 100 %}
 <div class="verdict {{ 'not_ready' if mv > 0.5 else ('notes' if mv|abs > 0.1 else 'ready') }}">
@@ -23,16 +28,50 @@
 The factor analysis and checks below still run on the operational data.</div>
 {% endif %}
 
+<!-- ===================== Executive conclusion ===================== -->
+{% if r.conclusion %}
+<div class="conclusion">
+<h3>The bottom line</h3>
+<ul>{% for s in r.conclusion %}<li>{{ s }}</li>{% endfor %}</ul>
+</div>
+{% endif %}
+
+<!-- ===================== KPI tiles ===================== -->
+<div class="tiles">
+{% if h %}
+<div class="tile"><span class="tl">Consumption %</span><b class="{{ 'up' if mv>0 else 'down' }}">{{ '%+.1f'|format(mv) }} pp</b><span class="sm">{{ '%.1f'|format(h.ratio_prev*100) }}% → {{ '%.1f'|format(h.ratio_cur*100) }}%</span></div>
+{% endif %}
+{% if ns.big %}
+<div class="tile"><span class="tl">Biggest driver</span><b>{{ ns.big.label }}</b><span class="sm">{{ ns.big.value|inr }} · {{ (ns.big.value|abs / ns.tot * 100)|round|int if ns.tot else 0 }}% of factors</span></div>
+{% endif %}
+{% if r.residual is not none %}
+<div class="tile"><span class="tl">Unexplained</span><b>{{ r.residual|inr }}</b><span class="sm">{{ (r.residual|abs / r.delta_num|abs * 100)|round|int if r.delta_num else 0 }}% of the movement</span></div>
+{% endif %}
+{% if h %}
+{% set rev_mv = (h.rev_cur - h.rev_prev)/h.rev_prev*100 if h.rev_prev else 0 %}
+<div class="tile"><span class="tl">Revenue</span><b class="{{ 'down' if rev_mv>=0 else 'up' }}">{{ '%+.1f'|format(rev_mv) }}%</b><span class="sm">{{ h.rev_prev|inr }} → {{ h.rev_cur|inr }}</span></div>
+{% endif %}
+</div>
+
 <div class="dl">
 <a class="btn p" href="{{ url_for('cl_report_dl', aid=a.id) }}">Download Excel workpaper</a>
 <a class="btn" href="{{ url_for('cl_home') }}">New analysis</a>
 </div>
 
-<!-- ===================== Bridge + Residual Detective ===================== -->
-<h2 style="margin-top:34px">Consumption bridge</h2>
-<p class="muted">Each bar is one factor CostLens could calculate. What the factors don't explain is shown as
-the <b>Unexplained residual</b> — the real audit question.</p>
+<!-- ===================== What drove it: bridge + donut ===================== -->
+<h2 style="margin-top:34px">What drove the movement</h2>
+<div class="twocharts">
+<div class="chartbox">
+<h3>Bridge</h3>
+<p class="muted small">Each factor's contribution, and what's left unexplained.</p>
 <div id="bridge" class="chart"></div>
+</div>
+<div class="chartbox">
+<h3>Share of the factors</h3>
+<p class="muted small">How much of the explained movement each factor accounts for.</p>
+<div id="donut" class="chart"></div>
+</div>
+</div>
 
 {% if r.residual is not none %}
 <div class="residual" id="residual">
@@ -50,6 +89,24 @@ the <b>Unexplained residual</b> — the real audit question.</p>
 </ul>
 </div>
 {% endif %}
+
+<!-- ===================== Per-factor cards ===================== -->
+<h2>Factor by factor</h2>
+<p class="muted">Each factor, its rupee impact, and how its underlying driver has moved across periods.</p>
+<div class="fcards">
+{% for f in r.factors %}
+{% set dk = factor_driver.get(f.recipe_id) %}
+{% set tr = dt.get(dk) %}
+<div class="fcard">
+<div class="fchead"><b>{{ f.label }}</b><span class="fimp {{ 'up' if f.value>0 else 'down' }}">{{ f.value|inr }}</span></div>
+{% for fn in r.findings if fn.metric_id==f.recipe_id %}<p class="small">{{ fn.narrative }}</p>{% endfor %}
+{% if tr %}
+<div class="fspark chart" data-x='{{ tr["periods"]|tojson }}' data-y='{{ tr["values"]|tojson }}'
+     data-cur="{{ r.cur }}" data-prev="{{ r.prev }}" data-label="{{ tr['label'] }}" data-unit="{{ tr['unit'] }}"></div>
+{% else %}<p class="muted small">No period trend available for this factor.</p>{% endif %}
+</div>
+{% endfor %}
+</div>
 
 <!-- ===================== Findings ===================== -->
 <h2>Findings</h2>
@@ -179,7 +236,7 @@ trivial ₹{{ '{:,.0f}'.format(r.materiality.trivial) }}. Each finding's bar is 
 <div class="kval">{% if k.prev is not none %}{{ '%.3f'|format(k.prev) }} → {{ '%.3f'|format(k.cur) }}
 {% if k.change is not none %}<span class="pill {{ 'high' if k.change|abs>5 else 'medium' }}">{{ '%+.1f'|format(k.change) }}%</span>{% endif %}
 {% else %}<span class="muted">not available in both periods</span>{% endif %}</div>
-<div class="spark chart" data-x="{{ k.periods|tojson }}" data-y="{{ k.series|tojson }}"></div>
+<div class="spark chart" data-x='{{ k.periods|tojson }}' data-y='{{ k.series|tojson }}'></div>
 </div>
 </div>
 {% endfor %}
@@ -196,7 +253,8 @@ trivial ₹{{ '{:,.0f}'.format(r.materiality.trivial) }}. Each finding's bar is 
 
 <script src="{{ url_for('static', filename='plotly.min.js') }}"></script>
 <script>
-const NAVY="#0b2a4a", UP="#b4432f", DOWN="#2f7d5b", GREY="#8a93a0";
+const NAVY="#0b2a4a", UP="#dc3c3d", DOWN="#0aac23", GREY="#666666";
+const CAT=["#257de0","#f47230","#00b894","#f2a600","#ee7fac","#6a4ce2","#008a17","#ec4647"];
 const money=v=>"₹"+Math.round(v).toLocaleString('en-IN');
 const base={displayModeBar:false,responsive:true};
 const font={family:"Inter,system-ui,sans-serif",size:12,color:"#16202c"};
@@ -242,11 +300,39 @@ const font={family:"Inter,system-ui,sans-serif",size:12,color:"#16202c"};
   ],{margin:{t:10,r:10,b:30,l:40},font,yaxis:{ticksuffix:'%'},legend:{orientation:'h'}},base);
 })();
 
+// Contribution donut
+(function(){
+  const el=document.getElementById('donut'); if(!el||!window.Plotly) return;
+  const labels={{ r.factors|map(attribute='label')|list|tojson }};
+  const raw={{ r.factors|map(attribute='value')|list|tojson }};
+  const vals=raw.map(v=>Math.abs(v)); if(!vals.some(v=>v>0)){el.innerHTML='<p class="muted small">No factor contributions to chart.</p>';return;}
+  Plotly.newPlot(el,[{type:'pie',hole:.58,labels,values:vals,
+     marker:{colors:CAT,line:{color:'#fff',width:2}},
+     text:raw.map(money),textinfo:'percent',textposition:'inside',insidetextorientation:'horizontal',
+     hovertemplate:'%{label}<br>%{text} · %{percent}<extra></extra>',sort:false}],
+   {margin:{t:10,r:10,b:10,l:10},font,showlegend:true,
+    legend:{orientation:'h',y:-0.05,x:0.5,xanchor:'center',font:{size:11}}},base);
+})();
+
 // KPI sparklines
 document.querySelectorAll('.spark').forEach(el=>{
   const x=JSON.parse(el.dataset.x||'[]'), y=JSON.parse(el.dataset.y||'[]'); if(!x.length) return;
   Plotly.newPlot(el,[{x,y,mode:'lines+markers',line:{color:NAVY},marker:{size:5}}],
     {margin:{t:6,r:6,b:20,l:34},font:{...font,size:10},height:120},base);
+});
+
+// Per-factor driver sparklines (prev & current periods highlighted)
+document.querySelectorAll('.fspark').forEach(el=>{
+  const x=JSON.parse(el.dataset.x||'[]'), y=JSON.parse(el.dataset.y||'[]'); if(x.length<2) return;
+  const cur=el.dataset.cur, prev=el.dataset.prev, unit=el.dataset.unit||'';
+  const colors=x.map(p=> p===cur?UP : (p===prev?NAVY:'#c7cfd8'));
+  const sizes=x.map(p=> (p===cur||p===prev)?9:5);
+  const suffix = unit==='%' ? '%' : '';
+  Plotly.newPlot(el,[{x,y,mode:'lines+markers',line:{color:'#aeb8c2',width:2},
+     marker:{color:colors,size:sizes,line:{color:'#fff',width:1}},
+     hovertemplate:'%{x}<br>%{y}'+suffix+'<extra></extra>'}],
+   {margin:{t:8,r:10,b:26,l:46},font:{...font,size:10},height:150,
+    yaxis:{ticksuffix:suffix,zeroline:false},xaxis:{tickangle:-30}},base);
 });
 
 // KPI studio dependent dropdowns

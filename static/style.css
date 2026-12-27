@@ -255,3 +255,30 @@ details.advanced{margin:16px 0;border:1px solid var(--line);border-radius:10px;p
 details.advanced>summary{cursor:pointer;font-weight:600;color:var(--acc)}
 details.advanced .dna{background:#fff}
 .dna:target{box-shadow:0 0 0 3px var(--accSoft);border-color:var(--acc)}
+
+/* ===== CostLens dashboard v2: conclusion, tiles, charts, factor cards ===== */
+.conclusion{border:1px solid var(--line);border-left:4px solid var(--acc);background:var(--alt);
+  border-radius:10px;padding:14px 20px;margin:18px 0}
+.conclusion h3{margin:0 0 8px;font-size:1rem;color:var(--acc);letter-spacing:.02em;text-transform:uppercase}
+.conclusion ul{margin:0;padding-left:20px}
+.conclusion li{margin:5px 0;line-height:1.5;font-size:1.02rem}
+.tiles{display:grid;grid-template-columns:repeat(auto-fit,minmax(170px,1fr));gap:12px;margin:18px 0}
+.tile{border:1px solid var(--line);border-radius:12px;padding:14px 16px;background:#fff;
+  display:flex;flex-direction:column;gap:3px}
+.tile .tl{font-size:.74rem;text-transform:uppercase;letter-spacing:.04em;color:#6b7784}
+.tile b{font-size:1.5rem;line-height:1.15;color:var(--ink)}
+.tile b.up{color:#dc3c3d}.tile b.down{color:#0aac23}
+.tile .sm{font-size:.82rem;color:#6b7784}
+.twocharts{display:grid;grid-template-columns:1.25fr 1fr;gap:18px;margin:10px 0 6px}
+@media(max-width:800px){.twocharts{grid-template-columns:1fr}}
+.chartbox{border:1px solid var(--line);border-radius:12px;padding:14px 16px;background:#fff}
+.chartbox h3{margin:0 0 2px;font-size:1rem}
+.chartbox .chart{min-height:300px}
+.fcards{display:grid;grid-template-columns:repeat(auto-fill,minmax(300px,1fr));gap:14px;margin:12px 0}
+.fcard{border:1px solid var(--line);border-radius:12px;padding:14px 16px;background:#fff}
+.fchead{display:flex;align-items:baseline;justify-content:space-between;gap:10px;margin-bottom:4px}
+.fchead b{font-size:1.02rem}
+.fimp{font-weight:700;font-variant-numeric:tabular-nums;white-space:nowrap}
+.fimp.up{color:#dc3c3d}.fimp.down{color:#0aac23}
+.fcard .small{color:#4a5560;margin:4px 0 8px;line-height:1.45}
+.fspark{min-height:150px}

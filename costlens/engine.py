@@ -120,6 +120,22 @@ def _inp(name, value, source):
     return {"name": name, "value": value, "source": source}
 
 
+def inr(x):
+    """Indian-format a rupee figure, e.g. -1234567 -> -₹12,34,567."""
+    try:
+        x = round(float(x))
+    except (TypeError, ValueError):
+        return ""
+    neg = x < 0
+    s = str(abs(x))
+    if len(s) > 3:
+        head, tail = s[:-3], s[-3:]
+        import re as _re
+        head = _re.sub(r"(\d)(?=(\d\d)+$)", r"\1,", head)
+        s = head + "," + tail
+    return ("\u2212\u20b9" if neg else "\u20b9") + s
+
+
 # ------------------------------------------------------------------ recipes
 # Each recipe returns (Calc|None, note). Findings are built in run_analysis so
 # the recipe stays a pure calculation.
@@ -531,6 +547,79 @@ def kpi_series(cube, table, num_field, den_field):
 
 def cube_tables_with(cube, field):
     return [t for t, d in cube.items() if field in d.get("fields", {})]
+
+
+# Which per-period driver metric sits behind each factor (for its trend card).
+FACTOR_DRIVER = {
+    "MATERIAL_PRICE_VARIANCE": "rm_rate",
+    "YIELD_VARIANCE": "yield_pct",
+    "REJECTION_ANALYSIS": "rejection_pct",
+    "VALUATION_BRIDGE": "valuation_rate",
+    "MATERIAL_MIX_VARIANCE": "rm_rate",
+}
+
+
+def _ratio_series(cube, table, num_fields, den_fields, scale=1.0):
+    t = cube.get(table)
+    if not t:
+        return None
+    f = t["fields"]
+    if not all(x in f for x in num_fields + den_fields):
+        return None
+    periods, vals = [], []
+    for p in t["periods"]:
+        den = sum(f[d].get(p, 0) for d in den_fields)
+        if not den:
+            continue
+        num = sum(f[n].get(p, 0) for n in num_fields)
+        periods.append(p)
+        vals.append(round(num / den * scale, 3))
+    return {"periods": periods, "values": vals} if len(periods) >= 2 else None
+
+
+def driver_trends(cube):
+    """Per-period trend for each underlying driver metric, from the cube."""
+    out = {}
+    d = _ratio_series(cube, "financials", ["comc", "inventory_change"], ["revenue"], 100)
+    if d:
+        out["consumption_pct"] = {**d, "label": "Consumption %", "unit": "%"}
+    d = _ratio_series(cube, "purchases", ["value"], ["quantity"])
+    if d:
+        out["rm_rate"] = {**d, "label": "Avg RM rate", "unit": "₹/unit"}
+    d = _ratio_series(cube, "production", ["gross_output"], ["input_qty"], 100)
+    if d:
+        out["yield_pct"] = {**d, "label": "Yield %", "unit": "%"}
+    d = _ratio_series(cube, "production", ["rejection_qty"], ["gross_output"], 100)
+    if d:
+        out["rejection_pct"] = {**d, "label": "Rejection %", "unit": "%"}
+    d = _ratio_series(cube, "stock", ["value"], ["quantity"])
+    if d:
+        out["valuation_rate"] = {**d, "label": "Stock valuation rate", "unit": "₹/unit"}
+    return out
+
+
+def conclusion(result):
+    """A short, plain-English, deterministic takeaway (list of sentences)."""
+    parts = []
+    h = result.get("headline") or {}
+    if h:
+        mv = (h["ratio_cur"] - h["ratio_prev"]) * 100
+        word = "rose" if mv > 0.05 else ("fell" if mv < -0.05 else "was broadly flat")
+        parts.append(f"Consumption {word} {abs(mv):.1f} pp "
+                     f"({h['ratio_prev']*100:.1f}% \u2192 {h['ratio_cur']*100:.1f}%).")
+    factors = result.get("factors", [])
+    if factors:
+        tot = sum(abs(c["value"]) for c in factors) or 1
+        big = max(factors, key=lambda c: abs(c["value"]))
+        parts.append(f"The biggest driver is {FACTOR_LABELS.get(big['recipe_id'], big['label'])} "
+                     f"({inr(big['value'])}, {abs(big['value'])/tot*100:.0f}% of the explained factors).")
+    res, dn = result.get("residual"), result.get("delta_num")
+    if res is not None and dn:
+        parts.append(f"{inr(res)} ({abs(res)/abs(dn)*100:.0f}% of the movement) is unexplained "
+                     f"\u2014 the residual to investigate.")
+    if any(f["metric_id"] == "RED_FLAG_VALUATION" for f in result.get("findings", [])):
+        parts.append("Watch-out: closing stock is valued lower while input costs rose.")
+    return parts
 
 
 def _apply_materiality(result, m):
