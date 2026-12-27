@@ -16,7 +16,9 @@
 {% if h %}
 {% set mv = (h.ratio_cur - h.ratio_prev) * 100 %}
 <div class="verdict {{ 'not_ready' if mv > 0.5 else ('notes' if mv|abs > 0.1 else 'ready') }}">
-<div><span class="vlabel">Consumption %</span>
+<div>
+<span class="eyebrow">{{ 'Higher consumption' if mv > 0.1 else ('Lower consumption' if mv < -0.1 else 'Broadly flat') }}</span>
+<span class="vlabel">Consumption % of revenue</span>
 <b>{{ '%.2f'|format(h.ratio_prev*100) }}% → {{ '%.2f'|format(h.ratio_cur*100) }}%</b></div>
 <div class="cnt">
 <span>{{ '%+.2f'|format(mv) }} pp movement</span>
@@ -30,26 +32,26 @@ The factor analysis and checks below still run on the operational data.</div>
 
 <!-- ===================== Executive conclusion ===================== -->
 {% if r.conclusion %}
-<div class="conclusion">
+<div class="conclusion reveal">
 <h3>The bottom line</h3>
 <ul>{% for s in r.conclusion %}<li>{{ s }}</li>{% endfor %}</ul>
 </div>
 {% endif %}
 
 <!-- ===================== KPI tiles ===================== -->
-<div class="tiles">
+<div class="tiles reveal">
 {% if h %}
-<div class="tile"><span class="tl">Consumption %</span><b class="{{ 'up' if mv>0 else 'down' }}">{{ '%+.1f'|format(mv) }} pp</b><span class="sm">{{ '%.1f'|format(h.ratio_prev*100) }}% → {{ '%.1f'|format(h.ratio_cur*100) }}%</span></div>
+<div class="tile"><span class="ktl">Consumption %</span><b class="{{ 'up' if mv>0 else 'down' }}" data-count-up data-count="{{ mv }}" data-decimals="1" data-suffix=" pp" data-sign="1">{{ '%+.1f'|format(mv) }} pp</b><span class="sm">{{ '%.1f'|format(h.ratio_prev*100) }}% → {{ '%.1f'|format(h.ratio_cur*100) }}%</span></div>
 {% endif %}
 {% if ns.big %}
-<div class="tile"><span class="tl">Biggest driver</span><b>{{ ns.big.label }}</b><span class="sm">{{ ns.big.value|inr }} · {{ (ns.big.value|abs / ns.tot * 100)|round|int if ns.tot else 0 }}% of factors</span></div>
+<div class="tile"><span class="ktl">Biggest driver</span><b style="font-size:20px">{{ ns.big.label }}</b><span class="sm">{{ ns.big.value|inr }} · {{ (ns.big.value|abs / ns.tot * 100)|round|int if ns.tot else 0 }}% of factors</span></div>
 {% endif %}
 {% if r.residual is not none %}
-<div class="tile"><span class="tl">Unexplained</span><b>{{ r.residual|inr }}</b><span class="sm">{{ (r.residual|abs / r.delta_num|abs * 100)|round|int if r.delta_num else 0 }}% of the movement</span></div>
+<div class="tile"><span class="ktl">Unexplained</span><b data-count-up data-count="{{ r.residual }}" data-prefix="₹" data-locale="en-IN">{{ r.residual|inr }}</b><span class="sm">{{ (r.residual|abs / r.delta_num|abs * 100)|round|int if r.delta_num else 0 }}% of the movement</span></div>
 {% endif %}
 {% if h %}
 {% set rev_mv = (h.rev_cur - h.rev_prev)/h.rev_prev*100 if h.rev_prev else 0 %}
-<div class="tile"><span class="tl">Revenue</span><b class="{{ 'down' if rev_mv>=0 else 'up' }}">{{ '%+.1f'|format(rev_mv) }}%</b><span class="sm">{{ h.rev_prev|inr }} → {{ h.rev_cur|inr }}</span></div>
+<div class="tile"><span class="ktl">Revenue</span><b class="{{ 'down' if rev_mv>=0 else 'up' }}" data-count-up data-count="{{ rev_mv }}" data-decimals="1" data-suffix="%" data-sign="1">{{ '%+.1f'|format(rev_mv) }}%</b><span class="sm">{{ h.rev_prev|inr }} → {{ h.rev_cur|inr }}</span></div>
 {% endif %}
 </div>
 
@@ -60,7 +62,7 @@ The factor analysis and checks below still run on the operational data.</div>
 
 <!-- ===================== What drove it: bridge + donut ===================== -->
 <h2 style="margin-top:34px">What drove the movement</h2>
-<div class="twocharts">
+<div class="twocharts reveal">
 <div class="chartbox">
 <h3>Bridge</h3>
 <p class="muted small">Each factor's contribution, and what's left unexplained.</p>
@@ -74,7 +76,7 @@ The factor analysis and checks below still run on the operational data.</div>
 </div>
 
 {% if r.residual is not none %}
-<div class="residual" id="residual">
+<div class="residual reveal" id="residual">
 <h3>🔬 Residual Detective — {{ r.residual|inr }} unexplained</h3>
 <p class="muted small">Movement {{ r.delta_num|inr }} − explained factors {{ r.explained|inr }} = {{ r.residual|inr }}
 ({{ '%.1f'|format((r.residual/r.delta_num*100) if r.delta_num else 0) }}% of the movement).</p>
@@ -93,7 +95,7 @@ The factor analysis and checks below still run on the operational data.</div>
 <!-- ===================== Per-factor cards ===================== -->
 <h2>Factor by factor</h2>
 <p class="muted">Each factor, its rupee impact, and how its underlying driver has moved across periods.</p>
-<div class="fcards">
+<div class="fcards reveal">
 {% for f in r.factors %}
 {% set dk = factor_driver.get(f.recipe_id) %}
 {% set tr = dt.get(dk) %}
@@ -253,8 +255,9 @@ trivial ₹{{ '{:,.0f}'.format(r.materiality.trivial) }}. Each finding's bar is 
 
 <script src="{{ url_for('static', filename='plotly.min.js') }}"></script>
 <script>
-const NAVY="#0b2a4a", UP="#dc3c3d", DOWN="#0aac23", GREY="#666666";
-const CAT=["#257de0","#f47230","#00b894","#f2a600","#ee7fac","#6a4ce2","#008a17","#ec4647"];
+const NAVY="#0b2a4a", UP="#a52a2a", DOWN="#176b45", GREY="#8a93a0", ACCENT="#245c91";
+const CAT=["#0b2a4a","#245c91","#4e7ca8","#7fa3c4","#aec4d9","#cbd8e6"];
+const reducedMotion=window.matchMedia("(prefers-reduced-motion: reduce)");
 const money=v=>"₹"+Math.round(v).toLocaleString('en-IN');
 const base={displayModeBar:false,responsive:true};
 const font={family:"Inter,system-ui,sans-serif",size:12,color:"#16202c"};
@@ -341,6 +344,35 @@ document.querySelectorAll('.fspark').forEach(el=>{
   if(!kt) return;
   const fill=()=>{const fs=fields[kt.value]||[];[kn,kd].forEach(sel=>{sel.innerHTML='';fs.forEach(f=>{const o=document.createElement('option');o.value=o.textContent=f;sel.appendChild(o);});});};
   kt.addEventListener('change',fill); fill();
+})();
+
+// ---- Motion: section fade-and-rise ----
+document.documentElement.classList.add('has-js');
+(function(){
+  const els=document.querySelectorAll('.reveal'); if(!els.length) return;
+  if(reducedMotion.matches){els.forEach(e=>e.classList.add('is-visible'));return;}
+  const io=new IntersectionObserver((ents)=>{ents.forEach(en=>{if(en.isIntersecting){en.target.classList.add('is-visible');io.unobserve(en.target);}});},
+    {threshold:.12,rootMargin:'0px 0px -30px 0px'});
+  els.forEach(e=>io.observe(e));
+})();
+
+// ---- Motion: one-time KPI count-up ----
+(function(){
+  const nodes=document.querySelectorAll('[data-count-up]'); if(!nodes.length) return;
+  const run=(el)=>{
+    const target=Number(el.dataset.count); if(!Number.isFinite(target)){return;}
+    const prefix=el.dataset.prefix||'', suffix=el.dataset.suffix||'';
+    const decimals=Number(el.dataset.decimals||0), locale=el.dataset.locale||'en-IN';
+    const sign=el.dataset.sign==='1';
+    const fmt=new Intl.NumberFormat(locale,{minimumFractionDigits:decimals,maximumFractionDigits:decimals});
+    const render=(v)=>{const s=(sign&&v>0?'+':'')+ (v<0?'-':'') + prefix + fmt.format(Math.abs(v)) + suffix; el.textContent=s;};
+    if(reducedMotion.matches){render(target);return;}
+    const dur=260, t0=performance.now();
+    const step=(now)=>{const p=Math.min((now-t0)/dur,1); const e=1-Math.pow(1-p,3); render(target*e); if(p<1) requestAnimationFrame(step);};
+    requestAnimationFrame(step);
+  };
+  const io=new IntersectionObserver((ents)=>{ents.forEach(en=>{if(en.isIntersecting){run(en.target);io.unobserve(en.target);}});},{threshold:.35});
+  nodes.forEach(n=>io.observe(n));
 })();
 </script>
 {% endblock %}

@@ -265,7 +265,7 @@ details.advanced .dna{background:#fff}
 .tiles{display:grid;grid-template-columns:repeat(auto-fit,minmax(170px,1fr));gap:12px;margin:18px 0}
 .tile{border:1px solid var(--line);border-radius:12px;padding:14px 16px;background:#fff;
   display:flex;flex-direction:column;gap:3px}
-.tile .tl{font-size:.74rem;text-transform:uppercase;letter-spacing:.04em;color:#6b7784}
+.tile .ktl{font-size:.74rem;text-transform:uppercase;letter-spacing:.04em;color:#6b7784}
 .tile b{font-size:1.5rem;line-height:1.15;color:var(--ink)}
 .tile b.up{color:#dc3c3d}.tile b.down{color:#0aac23}
 .tile .sm{font-size:.82rem;color:#6b7784}
@@ -282,3 +282,113 @@ details.advanced .dna{background:#fff}
 .fimp.up{color:#dc3c3d}.fimp.down{color:#0aac23}
 .fcard .small{color:#4a5560;margin:4px 0 8px;line-height:1.45}
 .fspark{min-height:150px}
+
+/* ========================================================================
+   v5 · Institutional Precision — refined palette, type, components, motion
+   ======================================================================== */
+:root{
+  /* refined neutrals (navy brand #0b2a4a kept) */
+  --ink:#172B3A; --mute:#526273; --line:#E3E8EF; --accent:#245C91;
+  --brand-hover:#123B63; --border-strong:#CAD4E0;
+  --page:#F4F6F9; --surface:#FFFFFF; --surface-subtle:#F8FAFC;
+  --success:#176B45; --success-bg:#EAF5EF; --success-bd:#C1DFCC;
+  --danger:#A52A2A;  --danger-bg:#FCEEEE;  --danger-bd:#EBCACA;
+  --warning:#855900; --warning-bg:#FFF6E5; --warning-bd:#F0DFB0;
+  --radius-sm:6px; --radius-md:10px; --radius-lg:14px;
+  --shadow-card:0 1px 3px rgba(15,35,55,.05);
+  --shadow-hover:0 5px 16px rgba(15,35,55,.08);
+  --shadow-dialog:0 12px 36px rgba(15,35,55,.14);
+  --ease:cubic-bezier(.2,.8,.2,1); --d-fast:140ms; --d-norm:200ms; --d-slow:260ms;
+  --mono:"IBM Plex Mono",ui-monospace,SFMono-Regular,Menlo,monospace;
+}
+/* tabular, aligned financial figures everywhere they matter */
+.tile b,.verdict b,.fimp,.kval,.mval,.stats b,.card .n,
+.hist td,.hist .mval,.pill,.kpi-value{
+  font-variant-numeric:tabular-nums lining-nums;
+  font-feature-settings:"tnum" 1,"lnum" 1;
+}
+.mono,.verdict b,.tile b,.fimp{letter-spacing:-.015em}
+
+/* app canvas vs. white surfaces (tool pages only, home untouched) */
+main.page{background:var(--page)}
+main.page{padding-block:clamp(26px,4vw,44px)}
+
+/* ---- buttons: three deliberate styles ---- */
+.btn{border-radius:7px;font-weight:600;transition:background var(--d-fast) ease,border-color var(--d-fast) ease,box-shadow var(--d-fast) ease,transform var(--d-fast) ease}
+.btn.p{background:var(--acc);border-color:var(--acc)}
+.btn.p:hover{background:var(--brand-hover);border-color:var(--brand-hover)}
+.btn:not(.p){background:var(--surface);border-color:var(--border-strong);color:var(--ink)}
+.btn:not(.p):hover{border-color:var(--acc);color:var(--acc)}
+.btn:hover{transform:translateY(-1px);box-shadow:var(--shadow-hover)}
+.btn:focus-visible,button:focus-visible,a:focus-visible,input:focus-visible,select:focus-visible{outline:3px solid #78A9DC;outline-offset:2px}
+.btn:disabled,button.btn[disabled]{opacity:.55;cursor:not-allowed;transform:none;box-shadow:none}
+
+/* ---- verdict banner: restrained, tinted, dark text ---- */
+.verdict{background:var(--surface);color:var(--ink);border:1px solid var(--line);border-left:5px solid var(--acc);box-shadow:var(--shadow-card);border-radius:var(--radius-md);align-items:flex-start}
+.verdict .eyebrow{display:block;font-size:12px;font-weight:600;letter-spacing:.06em;text-transform:uppercase;margin-bottom:6px}
+.verdict .vlabel{opacity:1;color:var(--mute);font-weight:500}
+.verdict b{color:var(--acc);font-size:clamp(26px,3.2vw,34px)}
+.verdict .cnt span{background:var(--surface-subtle);border:1px solid var(--line);color:var(--ink);font-weight:500}
+.verdict.not_ready{border-left-color:var(--danger);background:var(--danger-bg);border-color:var(--danger-bd)}
+.verdict.not_ready .eyebrow{color:var(--danger)}
+.verdict.not_ready .cnt span{background:rgba(255,255,255,.6)}
+.verdict.ready{border-left-color:var(--success);background:var(--success-bg);border-color:var(--success-bd)}
+.verdict.ready .eyebrow{color:var(--success)}
+.verdict.ready .cnt span{background:rgba(255,255,255,.6)}
+.verdict.notes{border-left-color:var(--warning);background:var(--warning-bg);border-color:var(--warning-bd)}
+.verdict.notes .eyebrow{color:var(--warning)}
+
+/* ---- KPI tiles ---- */
+.tiles{gap:14px}
+.tile{border-radius:var(--radius-lg);box-shadow:var(--shadow-card);padding:18px 18px 16px;background:var(--surface);border-color:var(--line)}
+.tile .ktl{font-size:12px;font-weight:500;color:var(--mute);letter-spacing:.01em;text-transform:none}
+.tile b{font-size:28px;font-weight:600;color:var(--acc);margin-top:8px}
+.tile b.up{color:var(--danger)}.tile b.down{color:var(--success)}
+.tile .sm{font-size:12px;color:var(--mute)}
+
+/* ---- conclusion ("bottom line") ---- */
+.conclusion{background:var(--surface);border:1px solid var(--line);border-left:4px solid var(--accent);box-shadow:var(--shadow-card);border-radius:var(--radius-md)}
+.conclusion h3{color:var(--accent)}
+
+/* ---- chart surfaces ---- */
+.chartbox,.fcard{border-radius:var(--radius-lg);box-shadow:var(--shadow-card);border-color:var(--line)}
+.fcard{transition:box-shadow var(--d-norm) var(--ease),border-color var(--d-norm) var(--ease)}
+.fcard:hover{border-color:var(--border-strong);box-shadow:var(--shadow-hover)}
+.fimp.up{color:var(--danger)}.fimp.down{color:var(--success)}
+
+/* ---- data tables: sticky header, subtle rows, right-aligned numbers ---- */
+table.hist{border:1px solid var(--line);border-radius:var(--radius-md)}
+table.hist th{background:var(--surface-subtle);color:var(--mute);font-size:11px;font-weight:600;letter-spacing:.03em;text-transform:uppercase;border-bottom:1px solid var(--line)}
+table.hist td{border-bottom:1px solid #EDF0F4;font-size:13px;color:var(--ink)}
+table.hist tbody tr:last-child td{border-bottom:none}
+table.hist tbody tr:hover{background:var(--surface-subtle)}
+table.hist td:not(:first-child),table.hist th:not(:first-child){text-align:right}
+
+/* ---- findings cards ---- */
+.find{border-radius:var(--radius-md);box-shadow:var(--shadow-card)}
+.find.high{border-left-color:var(--danger)}.find.medium{border-left-color:var(--warning)}
+
+/* ---- motion: section fade-and-rise ---- */
+.has-js .reveal{opacity:0;transform:translateY(10px);transition:opacity var(--d-slow) var(--ease),transform var(--d-slow) var(--ease)}
+.has-js .reveal.is-visible{opacity:1;transform:none}
+
+/* ---- motion: chart reveal ---- */
+.chart,.fspark,.spark{transition:opacity var(--d-slow) var(--ease)}
+
+/* ---- analysis loading overlay ---- */
+.loadwrap{position:fixed;inset:0;background:rgba(244,246,249,.82);backdrop-filter:blur(2px);display:none;align-items:center;justify-content:center;z-index:50}
+.loadwrap.on{display:flex}
+.loadcard{background:var(--surface);border:1px solid var(--line);border-radius:var(--radius-lg);box-shadow:var(--shadow-dialog);padding:26px 30px;max-width:360px;width:calc(100% - 40px)}
+.loadcard h3{color:var(--acc);margin:0 0 4px}
+.loadcard p{color:var(--mute);font-size:14px;margin:0 0 16px}
+.lbar{height:4px;background:#E5EAF0;border-radius:20px;overflow:hidden}
+.lbar::after{content:"";display:block;width:35%;height:100%;background:var(--accent);border-radius:20px;animation:lind 1.4s ease-in-out infinite}
+@keyframes lind{0%{transform:translateX(-120%)}100%{transform:translateX(360%)}}
+
+/* ---- global reduced-motion ---- */
+@media(prefers-reduced-motion:reduce){
+  *,*::before,*::after{animation-duration:.01ms!important;animation-iteration-count:1!important;transition-duration:.01ms!important;scroll-behavior:auto!important}
+  .has-js .reveal{opacity:1!important;transform:none!important}
+  .chart,.fspark,.spark{opacity:1!important}
+  .lbar::after{animation:none;width:100%}
+}

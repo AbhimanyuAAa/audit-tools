@@ -116,7 +116,22 @@ Check the summary, answer anything I'm unsure about, and hit Analyse.</p>
 </details>
 </form>
 </div></main>
+
+<div class="loadwrap" id="loadwrap" aria-hidden="true">
+  <div class="loadcard" role="status" aria-live="polite">
+    <h3>Analysing your data</h3>
+    <p>Reading registers, mapping columns, building the variance bridge and reconciling the residual. This usually takes a few seconds.</p>
+    <div class="lbar"></div>
+  </div>
+</div>
+
 <script>
+// show the analysis loading overlay on submit
+(function(){
+  const form=document.querySelector('form[action*="/map/"]')||document.querySelector('form[method="post"]');
+  const ov=document.getElementById('loadwrap');
+  if(form&&ov){form.addEventListener('submit',()=>{ov.classList.add('on');ov.setAttribute('aria-hidden','false');});}
+})();
 document.querySelectorAll('.rolesel').forEach(sel=>{
   const i=sel.dataset.sheet;
   const upd=()=>document.querySelectorAll('.fieldmap[data-for="'+i+'"]').forEach(b=>{b.hidden=(b.dataset.role!==sel.value);});
