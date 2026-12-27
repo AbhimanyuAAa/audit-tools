@@ -42,8 +42,18 @@
 <div class="role">CA Finalist · Audit, Financial Reporting and Excel Automation</div>
 <div class="meta">Coimbatore, Tamil Nadu</div>
 <p class="herolead">Two years of statutory audit, limited reviews and tax across 14 entities — and a habit of turning the repetitive parts into working tools. Two are live below.</p>
+<form class="demolaunch" method="post" action="{{ url_for('demo_login') }}">
+<input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+<label for="demotool">Try a tool with sample data — no sign-up, no file needed</label>
+<div class="demorow">
+<select id="demotool" name="tool" aria-label="Choose an application to demo">
+<option value="costlens">CostLens — consumption &amp; COGS variance</option>
+<option value="workbookguard">WorkbookGuard — Excel self-review</option>
+</select>
+<button class="btn p" type="submit">Explore live demo →</button>
+</div>
+</form>
 <div class="btns">
-<form method="post" action="{{ url_for('demo_login') }}" style="display:inline"><input type="hidden" name="csrf_token" value="{{ csrf_token() }}"><button class="btn p" type="submit">Try the live demo →</button></form>
 <a class="btn" href="#tools">See the tools</a>
 <a class="btn" href="#contact">Get in touch</a></div>
 </div>
@@ -102,6 +112,31 @@
 <li>Explain payroll variances from a pasted payroll register</li>
 </ul>
 <p style="margin-top:16px">Below, those ideas grow into AI-powered web apps.</p>
+</div>
+</div></section>
+
+<section class="band alt story" id="story"><div class="wrap">
+<h2>From articleship problem to working product</h2>
+<p class="sectionlead">Each tool started as a job I did by hand, on repeat, during articleship — then turned into something anyone can run.</p>
+<div class="storygrid">
+<div class="storycard">
+<h3>WorkbookGuard</h3>
+<ol class="flow">
+<li><span class="step">The problem</span>Working papers went to the reviewer only to come back for avoidable slips — a number typed over a formula, a total that didn't foot, a stray external link.</li>
+<li><span class="step">The approach</span>Turn a senior's review checklist into automated checks that read the workbook's formulas directly, not just its values.</li>
+<li><span class="step">The application</span>A self-review a preparer runs before handing over: formula-consistency (Formula DNA), hardcodes and plugs, cross-footing, hidden items and broken links.</li>
+<li><span class="step">The output</span>A clear verdict and a sheet-by-sheet findings list — so the paper reaches the reviewer clean, with nothing passed on but the preparer's own confidence.</li>
+</ol>
+</div>
+<div class="storycard">
+<h3>CostLens</h3>
+<ol class="flow">
+<li><span class="step">The problem</span>Every quarter, explaining why the consumption-to-revenue ratio moved meant rebuilding a factor-wise bridge by hand — rate, yield, rejection, valuation — until the residual was near zero.</li>
+<li><span class="step">The approach</span>Generalise that reconciliation: read the data registers, decompose the movement into priced factors, and label whatever is left as an unexplained residual.</li>
+<li><span class="step">The application</span>An analyser that takes purchase, production, sales and stock registers plus a financial summary, and builds the bridge automatically.</li>
+<li><span class="step">The output</span>An executive report — verdict, variance bridge, factor-by-factor analysis and an investigation plan — plus a downloadable Excel workpaper.</li>
+</ol>
+</div>
 </div>
 </div></section>
 

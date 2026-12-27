@@ -121,13 +121,98 @@ def login_page():
     return render_template("auth.html", mode="login", demo=(DEMO_EMAIL, DEMO_PASSWORD))
 
 
+def _demo_costlens_analysis(user):
+    """Return the id of a ready-to-view CostLens sample analysis for `user`.
+    Reuses an existing full-report analysis if one exists, otherwise builds a
+    fresh foundry analysis end-to-end (so a visitor lands straight on output)."""
+    for a in (Analysis.query.filter_by(user_id=user.id)
+              .order_by(Analysis.created_at.desc()).limit(5).all()):
+        if '"exec_summary"' in (a.result_json or ""):
+            return a.id
+    label, fn = cl_data.SAMPLES["foundry"]
+    files = {"foundry_demo.xlsx": fn()}
+    sheets, used_ai = _profile_files(files)
+    tables = cl_engine.build_tables(files, sheets)
+    materiality = cl_engine.suggest_materiality({"headline": {}, "delta_num": None})
+    result = cl_engine.run_analysis(tables, cl_data.DEMO_CUR, cl_data.DEMO_PREV, materiality, "current_qty")
+    _, nused = cl_narr.compile_narratives(result)
+    cube = cl_engine.build_cube(tables)
+    result["driver_trends"] = cl_engine.driver_trends(cube)
+    result["conclusion"] = cl_engine.conclusion(result)
+    replay = {
+        "engine_version": result["engine_version"],
+        "approved_by": user.name,
+        "approved_at_utc": datetime.utcnow().strftime("%Y-%m-%d %H:%M"),
+        "periods": f"{cl_data.DEMO_PREV} vs {cl_data.DEMO_CUR}",
+        "methodology": "current_qty",
+        "materiality": f"overall {materiality['overall']:,.0f} / performance "
+                       f"{materiality['performance']:,.0f} / trivial {materiality['trivial']:,.0f}",
+        "files": "foundry_demo.xlsx (synthetic sample)",
+        "mappings": "; ".join(f"{s['sheet']}→{s['role']}" for s in sheets if s.get("role")),
+        "ai_mapping": "used" if used_ai else "not used (heuristic)",
+        "ai_narrative": "used" if nused else "not used (templates)",
+    }
+    h = result.get("headline") or {}
+    a = Analysis(
+        user_id=user.id, client_label=label + " (sample)",
+        cur_period=cl_data.DEMO_CUR, prev_period=cl_data.DEMO_PREV,
+        result_json=json.dumps(result), cube_json=json.dumps(cube), replay_json=json.dumps(replay),
+        ratio_cur=h.get("ratio_cur"), ratio_prev=h.get("ratio_prev"), residual=result.get("residual"),
+        ai_used=bool(used_ai or nused))
+    db.session.add(a)
+    db.session.commit()
+    return a.id
+
+
+def _demo_wbg_scan(user):
+    """Return the id of a ready-to-view WorkbookGuard sample scan for `user`,
+    reusing the latest one or building it from the bundled sample workbook."""
+    existing = (Scan.query.filter_by(user_id=user.id)
+                .order_by(Scan.created_at.desc()).first())
+    if existing:
+        return existing.id
+    data, name = SAMPLE.read_bytes(), SAMPLE.name
+    res = scan_workbook(data, name)
+    rows = [f.to_dict() for f in res.findings]
+    comments = ai.explain(rows)
+    for i, r in enumerate(rows):
+        if str(i) in comments:
+            r["message"] = comments[str(i)]
+    counts = {s: sum(1 for r in rows if r["severity"] == s) for s in ("high", "medium", "low")}
+    sheets = []
+    for s in res.sheets:
+        sf = [r for r in rows if r["sheet"] == s["name"]]
+        sheets.append({**s, "verdict": verdict(sf), "open": len(sf)})
+    scan = Scan(user_id=user.id, filename=name, verdict=verdict(rows), formulas=res.stats["formulas"],
+                sheets_json=json.dumps(sheets), ai_used=bool(comments), **counts)
+    for r in rows:
+        scan.findings.append(Finding(
+            check=r["check"], title=r["title"], severity=r["severity"], sheet=r["sheet"], cell=r["cell"],
+            message=r["message"], fix=r["fix"], found=str(r["found"])[:2000], expected=r["expected"],
+            impact=r["impact"], signature=r["signature"], dismissed=False, note=""))
+    db.session.add(scan)
+    db.session.commit()
+    _keep_copy(scan.id, report.highlighted_copy(data, name, scan.findings), name)
+    return scan.id
+
+
 @app.route("/demo", methods=["POST"])
 def demo_login():
     """One-click demo: sign in to the shared, synthetic-data demo account without
-    the visitor having to see or type the password."""
+    the visitor having to see or type a password. With a `tool` chosen, drop the
+    visitor straight onto a live sample result instead of the tools menu."""
     u = User.query.filter_by(email=DEMO_EMAIL).first()
-    if u:
-        login_user(u)
+    if not u:
+        return redirect(url_for("tools"))
+    login_user(u)
+    tool = (request.form.get("tool") or "").strip().lower()
+    try:
+        if tool == "costlens":
+            return redirect(url_for("cl_view", aid=_demo_costlens_analysis(u)))
+        if tool == "workbookguard":
+            return redirect(url_for("wbg_result", scan_id=_demo_wbg_scan(u)))
+    except Exception:
+        app.logger.exception("demo sample build failed; falling back to tools menu")
     return redirect(url_for("tools"))
 
 
