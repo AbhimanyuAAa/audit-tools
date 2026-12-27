@@ -13,7 +13,9 @@
 <div class="btns"><button class="btn p" type="submit">{{ 'Log in' if mode == 'login' else 'Sign up' }}</button></div>
 </form>
 {% if mode == 'login' %}
-<div class="demo"><b>Just looking?</b> Use the demo account: <code>{{ demo[0] }}</code> / <code>{{ demo[1] }}</code></div>
+<div class="demo"><b>Just looking?</b> Explore both tools with a ready-made sample — no signup.
+<form method="post" action="{{ url_for('demo_login') }}" style="margin-top:10px"><input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+<button class="btn" type="submit">Try the live demo →</button></form></div>
 <p class="muted" style="margin-top:14px">New here? <a href="{{ url_for('signup_page') }}">Create an account</a></p>
 {% else %}
 <p class="muted" style="margin-top:14px">Already have an account? <a href="{{ url_for('login_page') }}">Log in</a></p>

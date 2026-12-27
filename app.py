@@ -121,6 +121,16 @@ def login_page():
     return render_template("auth.html", mode="login", demo=(DEMO_EMAIL, DEMO_PASSWORD))
 
 
+@app.route("/demo", methods=["POST"])
+def demo_login():
+    """One-click demo: sign in to the shared, synthetic-data demo account without
+    the visitor having to see or type the password."""
+    u = User.query.filter_by(email=DEMO_EMAIL).first()
+    if u:
+        login_user(u)
+    return redirect(url_for("tools"))
+
+
 @app.route("/logout")
 def logout():
     logout_user()

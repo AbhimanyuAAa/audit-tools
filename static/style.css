@@ -576,3 +576,23 @@ table.hist .total-row td{background:var(--surface-subtle);font-weight:600;border
 
 /* small tech line on home tool cards */
 .card .stack{display:block;font-family:var(--mono);font-size:12px;color:var(--mute);margin-top:10px;letter-spacing:.01em}
+
+/* ===================== v9 · Portfolio showcase ===================== */
+.herolead{color:#cfe0f2;font-size:16px;line-height:1.5;margin:14px 0 0;max-width:52ch}
+.sectionlead{color:var(--mute);font-size:15.5px;margin:6px 0 18px;max-width:70ch}
+
+/* experience strip */
+.exp{display:grid;grid-template-columns:repeat(auto-fit,minmax(240px,1fr));gap:14px}
+.expcard{border:1px solid var(--line);border-radius:var(--radius-md);background:var(--surface);padding:16px 18px;box-shadow:var(--shadow-card)}
+.expcard b{display:block;font-size:15px;color:var(--ink);margin-bottom:5px}
+.expcard p{color:var(--mute);font-size:14px;margin:0;line-height:1.5}
+.indus{display:flex;flex-wrap:wrap;align-items:center;gap:8px;margin-top:20px}
+.indus-label{font-size:11px;font-weight:600;letter-spacing:.08em;text-transform:uppercase;color:var(--mute);margin-right:4px}
+.indus span:not(.indus-label){background:var(--accSoft);border-radius:6px;padding:5px 12px;font-size:13.5px;color:var(--ink)}
+.indus .muted-chip{background:transparent;color:var(--mute);font-style:italic}
+
+/* tool cards with screenshots */
+.toolcard{display:flex;flex-direction:column}
+.toolcard .shot{width:calc(100% + 44px);margin:-22px -22px 14px;border-bottom:1px solid var(--line);
+  border-radius:var(--radius-lg) var(--radius-lg) 0 0;display:block;aspect-ratio:16/9;object-fit:cover;object-position:top center;background:var(--surface-subtle)}
+.toolcard .more{margin-top:auto;padding-top:10px}
