@@ -488,29 +488,29 @@ table.hist .total-row td{background:var(--surface-subtle);font-weight:600;border
 .ch-desc{color:var(--mute);font-size:15px;margin:0 0 18px;max-width:72ch}
 .mini-h{font-size:17px;margin:30px 0 4px;letter-spacing:-.01em}
 
-/* 01 · hero */
-.hero{display:flex;gap:28px;flex-wrap:wrap;align-items:stretch;justify-content:space-between;
+/* 01 · hero (all scoped to .report so the marketing home .hero is untouched) */
+.report .hero{display:flex;gap:28px;flex-wrap:wrap;align-items:stretch;justify-content:space-between;
   border:1px solid var(--line);border-radius:var(--radius-lg);box-shadow:var(--shadow-card);
   background:var(--surface);padding:26px 28px;border-left:5px solid var(--acc)}
-.hero.adverse{border-left-color:var(--danger);background:var(--danger-bg);border-color:var(--danger-bd)}
-.hero.favourable{border-left-color:var(--success);background:var(--success-bg);border-color:var(--success-bd)}
-.hero.watch{border-left-color:var(--warning);background:var(--warning-bg);border-color:var(--warning-bd)}
-.hero-main{flex:1 1 440px;min-width:300px}
-.hero-tag{display:inline-block;font-size:11px;font-weight:700;letter-spacing:.1em;text-transform:uppercase;
+.report .hero.adverse{border-left-color:var(--danger);background:var(--danger-bg);border-color:var(--danger-bd)}
+.report .hero.favourable{border-left-color:var(--success);background:var(--success-bg);border-color:var(--success-bd)}
+.report .hero.watch{border-left-color:var(--warning);background:var(--warning-bg);border-color:var(--warning-bd)}
+.report .hero-main{flex:1 1 440px;min-width:300px}
+.report .hero-tag{display:inline-block;font-size:11px;font-weight:700;letter-spacing:.1em;text-transform:uppercase;
   color:var(--mute);margin-bottom:12px}
-.hero.adverse .hero-tag{color:var(--danger)}.hero.favourable .hero-tag{color:var(--success)}.hero.watch .hero-tag{color:var(--warning)}
-.hero-head{font-size:clamp(28px,3.4vw,42px);line-height:1.12;letter-spacing:-.025em;margin:0}
-.hero-sub{color:var(--ink);opacity:.82;font-size:15.5px;margin:14px 0 0;max-width:60ch}
-.hero-figure{flex:0 0 auto;min-width:210px;display:flex;flex-direction:column;align-items:flex-end;justify-content:center;gap:4px}
-.hero-num{font-size:clamp(40px,5vw,60px);font-weight:600;line-height:1;font-variant-numeric:tabular-nums}
-.hero-num.up{color:var(--danger)}.hero-num.down{color:var(--success)}
-.hero-unit{font-size:.4em;font-weight:600;margin-left:4px;color:var(--mute)}
-.hero-cap{font-size:12px;color:var(--mute)}
-.hero-cmp{display:flex;align-items:center;gap:10px;margin-top:8px;font-variant-numeric:tabular-nums}
-.hero-cmp span{display:flex;flex-direction:column;align-items:center;font-size:18px;font-weight:600;color:var(--ink)}
-.hero-cmp small{font-size:10.5px;font-weight:500;color:var(--mute)}
-.hero-cmp .hc-arrow{font-size:16px;color:var(--mute);font-weight:400}
-@media(max-width:640px){.hero-figure{align-items:flex-start}}
+.report .hero.adverse .hero-tag{color:var(--danger)}.report .hero.favourable .hero-tag{color:var(--success)}.report .hero.watch .hero-tag{color:var(--warning)}
+.report .hero-head{font-size:clamp(28px,3.4vw,42px);line-height:1.12;letter-spacing:-.025em;margin:0;color:var(--ink);font-weight:700}
+.report .hero-sub{color:var(--ink);opacity:.82;font-size:15.5px;margin:14px 0 0;max-width:60ch}
+.report .hero-figure{flex:0 0 auto;min-width:210px;display:flex;flex-direction:column;align-items:flex-end;justify-content:center;gap:4px}
+.report .hero-num{font-size:clamp(40px,5vw,60px);font-weight:600;line-height:1;font-variant-numeric:tabular-nums}
+.report .hero-num.up{color:var(--danger)}.report .hero-num.down{color:var(--success)}
+.report .hero-unit{font-size:.4em;font-weight:600;margin-left:4px;color:var(--mute)}
+.report .hero-cap{font-size:12px;color:var(--mute)}
+.report .hero-cmp{display:flex;align-items:center;gap:10px;margin-top:8px;font-variant-numeric:tabular-nums}
+.report .hero-cmp span{display:flex;flex-direction:column;align-items:center;font-size:18px;font-weight:600;color:var(--ink)}
+.report .hero-cmp small{font-size:10.5px;font-weight:500;color:var(--mute)}
+.report .hero-cmp .hc-arrow{font-size:16px;color:var(--mute);font-weight:400}
+@media(max-width:640px){.report .hero-figure{align-items:flex-start}}
 
 /* 01 · insight band (scoped — avoids home .band) */
 .report .band{padding:0;display:grid;grid-template-columns:repeat(4,1fr);gap:1px;background:var(--line);
