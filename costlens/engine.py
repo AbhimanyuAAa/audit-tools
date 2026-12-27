@@ -321,7 +321,7 @@ def comparability(tables, cur, prev) -> list[dict]:
     # product classification
     for role in ("production", "sales"):
         df = tables.get(role)
-        if df is not None and "product_id" in df:
+        if df is not None and "product_id" in df and "period" in df.columns:
             cp = set(df[df["period"] == cur]["product_id"].dropna())
             pp = set(df[df["period"] == prev]["product_id"].dropna())
             new = cp - pp
@@ -364,13 +364,15 @@ def _benford(series):
 def anomalies(tables, cur, prev, book, factor_signs):
     findings = []
     p = tables.get("purchases")
+    if p is None or "period" not in p.columns:
+        return findings
     # Benford on purchase values
-    if p is not None and "value" in p:
+    if "value" in p:
         b = _benford(p[p["period"] == cur]["value"])
         if b:
             findings.append(("benford", b))
     # rate outliers vs previous period
-    if p is not None and {"material_id", "quantity", "value"}.issubset(p.columns):
+    if {"material_id", "quantity", "value"}.issubset(p.columns):
         cur_r = p[p["period"] == cur].groupby("material_id").apply(
             lambda d: d["value"].sum() / d["quantity"].sum() if d["quantity"].sum() else None)
         prev_r = p[p["period"] == prev].groupby("material_id").apply(

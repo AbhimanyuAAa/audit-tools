@@ -416,9 +416,21 @@ def cl_run(token):
                    "performance": _money("mat_performance", prelim["performance"]),
                    "trivial": _money("mat_trivial", prelim["trivial"])}
     method = request.form.get("method", "current_qty")
-    result = cl_engine.run_analysis(tables, cur, prev, materiality, method)
-    _, used_ai = cl_narr.compile_narratives(result)
-    cube = cl_engine.build_cube(tables)
+    try:
+        result = cl_engine.run_analysis(tables, cur, prev, materiality, method)
+        _, used_ai = cl_narr.compile_narratives(result)
+        cube = cl_engine.build_cube(tables)
+    except Exception:
+        app.logger.exception("CostLens analysis failed")
+        flash("CostLens couldn't analyse this mapping. It works best on plain data registers "
+              "(one row per transaction or line), with a clear Period column on each sheet. "
+              "Check the Period mapping and the two periods you picked, then try again.")
+        return redirect(url_for("cl_map", token=token))
+    if not result.get("headline") and not result.get("factors"):
+        flash("Nothing could be calculated from this mapping. Make sure a Period column is mapped on "
+              "each sheet and that the two periods you picked actually appear in the data. "
+              "CostLens needs tabular registers, not a formatted workpaper.")
+        return redirect(url_for("cl_map", token=token))
 
     replay = {
         "engine_version": result["engine_version"],
