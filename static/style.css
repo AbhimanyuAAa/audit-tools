@@ -392,3 +392,53 @@ table.hist td:not(:first-child),table.hist th:not(:first-child){text-align:right
   .chart,.fspark,.spark{opacity:1!important}
   .lbar::after{animation:none;width:100%}
 }
+
+/* ========================================================================
+   v6 · App shell — navy sidebar dashboard for the authenticated tools
+   ======================================================================== */
+body.app{background:var(--page);margin:0}
+.side{position:fixed;inset:0 auto 0 0;width:248px;background:#0b2a4a;color:#dce6f2;
+  display:flex;flex-direction:column;z-index:40;border-right:1px solid #0a2440}
+.sbrand{display:flex;align-items:center;gap:11px;padding:20px 18px 16px;color:#fff;text-decoration:none}
+.sbrand .mono{display:inline-flex;align-items:center;justify-content:center;width:34px;height:34px;border-radius:8px;background:#163c63;font-weight:700;font-size:13px;letter-spacing:.04em;color:#fff}
+.sbrand-t{display:flex;flex-direction:column;font-weight:700;font-size:15px;line-height:1.15}
+.sbrand-t small{font-weight:500;font-size:11px;color:#8fa6c2;letter-spacing:.02em}
+.snav{display:flex;flex-direction:column;gap:2px;padding:8px 12px;flex:1;overflow-y:auto}
+.sgroup{font-size:10.5px;font-weight:600;letter-spacing:.09em;text-transform:uppercase;color:#6f88a8;padding:14px 10px 6px}
+.slink{display:flex;align-items:center;gap:11px;padding:9px 11px;border-radius:8px;color:#b7c7dc;text-decoration:none;font-size:14px;font-weight:500;position:relative;transition:background var(--d-fast) ease,color var(--d-fast) ease}
+.slink svg{width:19px;height:19px;flex:0 0 auto;stroke-linecap:round;stroke-linejoin:round;opacity:.9}
+.slink:hover{background:#12355a;color:#fff}
+.slink.on{background:#14406c;color:#fff}
+.slink.on::before{content:"";position:absolute;left:-12px;top:7px;bottom:7px;width:3px;border-radius:0 3px 3px 0;background:#4f8ad0}
+.suser{display:flex;align-items:center;gap:10px;padding:14px 16px;border-top:1px solid #10335a}
+.savatar{width:34px;height:34px;border-radius:50%;background:#245c91;color:#fff;display:flex;align-items:center;justify-content:center;font-weight:600;font-size:14px}
+.sut{display:flex;flex-direction:column;min-width:0;flex:1}
+.sut b{color:#fff;font-size:13.5px;font-weight:600;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.sut span{color:#8fa6c2;font-size:11px}
+.sout{color:#9fb3cc;display:inline-flex;padding:7px;border-radius:8px}
+.sout svg{width:18px;height:18px;stroke-linecap:round;stroke-linejoin:round}
+.sout:hover{background:#12355a;color:#fff}
+
+.appmain{margin-left:248px;min-height:100vh;background:var(--page)}
+.topbar{position:sticky;top:0;z-index:20;display:flex;align-items:center;gap:14px;height:56px;padding:0 max(3vw,18px);
+  background:rgba(255,255,255,.88);backdrop-filter:blur(8px);border-bottom:1px solid var(--line)}
+.topbar .sp{flex:1}
+.topbar .menu{display:none;background:none;border:none;color:var(--ink);cursor:pointer;padding:6px;border-radius:8px}
+.topbar .menu svg{width:22px;height:22px}
+.topbar .tbrand{display:none;align-items:center;gap:9px;color:var(--acc);font-weight:700;font-size:15px;text-decoration:none}
+.topbar .tbrand .mono{width:28px;height:28px;display:inline-flex;align-items:center;justify-content:center;border-radius:7px;background:var(--acc);color:#fff;font-size:12px;font-weight:700}
+.tbtool{font-size:13px;font-weight:600;color:var(--mute);letter-spacing:.02em}
+.appmain .flash{margin:14px max(3vw,18px) 0}
+.appmain main.page{background:transparent;padding-block:clamp(22px,3vw,36px)}
+.scrim{display:none}
+
+@media(max-width:900px){
+  .side{transform:translateX(-100%);transition:transform .22s var(--ease);box-shadow:var(--shadow-dialog)}
+  body.sideopen .side{transform:none}
+  .appmain{margin-left:0}
+  .topbar .menu{display:inline-flex}
+  .topbar .tbrand{display:inline-flex}
+  .scrim{position:fixed;inset:0;background:rgba(10,24,40,.42);z-index:35;opacity:0;pointer-events:none;transition:opacity .22s ease}
+  body.sideopen .scrim{display:block;opacity:1;pointer-events:auto}
+}
+@media(prefers-reduced-motion:reduce){.side{transition:none}.scrim{transition:none}}

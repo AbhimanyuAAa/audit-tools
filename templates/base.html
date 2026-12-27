@@ -9,7 +9,45 @@
 <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=IBM+Plex+Mono:wght@400;500;600&display=swap" rel="stylesheet">
 <link rel="stylesheet" href="{{ url_for('static', filename='style.css') }}">
 </head>
-<body class="t1">
+{% set ep = request.endpoint or '' %}
+{% set is_app = current_user.is_authenticated and ep not in ['home','login_page','signup_page','logout'] %}
+<body class="{{ 'app' if is_app else 't1' }}{{ ' app-page' if is_app }}">
+{% if is_app %}
+<aside class="side" id="side">
+  <a class="sbrand" href="{{ url_for('tools') }}"><span class="mono">AA</span><span class="sbrand-t">Abhimanyu A<small>Audit toolkit</small></span></a>
+  <div class="snav" role="navigation" aria-label="Primary">
+    <span class="sgroup">Workspace</span>
+    <a href="{{ url_for('tools') }}" class="slink {{ 'on' if ep=='tools' }}">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><rect x="3" y="3" width="7" height="7" rx="1.5"/><rect x="14" y="3" width="7" height="7" rx="1.5"/><rect x="3" y="14" width="7" height="7" rx="1.5"/><rect x="14" y="14" width="7" height="7" rx="1.5"/></svg>
+      <span>All tools</span></a>
+    <span class="sgroup">Tools</span>
+    <a href="{{ url_for('wbg') }}" class="slink {{ 'on' if ep.startswith('wbg') }}">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M12 3l7 3v5c0 4.5-3 7.5-7 9-4-1.5-7-4.5-7-9V6l7-3z"/><path d="M9 12l2 2 4-4"/></svg>
+      <span>WorkbookGuard</span></a>
+    <a href="{{ url_for('cl_home') }}" class="slink {{ 'on' if ep.startswith('cl_') }}">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M4 20V4"/><path d="M4 20h16"/><path d="M8 16l4-5 3 3 5-7"/></svg>
+      <span>CostLens</span></a>
+    <span class="sgroup">Account</span>
+    <a href="{{ url_for('history') }}" class="slink {{ 'on' if ep=='history' }}">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M4 6h16M4 12h16M4 18h10"/></svg>
+      <span>My scans</span></a>
+  </div>
+  <div class="suser">
+    <div class="savatar">{{ current_user.name[:1]|upper }}</div>
+    <div class="sut"><b>{{ current_user.name }}</b><span>Signed in</span></div>
+    <a href="{{ url_for('logout') }}" class="sout" title="Log out">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M15 12H4m0 0l4-4m-4 4l4 4"/><path d="M11 4h7a1 1 0 011 1v14a1 1 0 01-1 1h-7"/></svg></a>
+  </div>
+</aside>
+<div class="appmain">
+  <header class="topbar">
+    <button class="menu" id="menu" aria-label="Menu"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M4 7h16M4 12h16M4 17h16"/></svg></button>
+    <a class="tbrand" href="{{ url_for('home') }}"><span class="mono">AA</span>Abhimanyu A</a>
+    <span class="sp"></span>
+    <span class="tbtool">{{ 'WorkbookGuard' if ep.startswith('wbg') else ('CostLens' if ep.startswith('cl_') else ('My scans' if ep=='history' else 'Tools')) }}</span>
+  </header>
+  <div class="scrim" id="scrim"></div>
+{% else %}
 <nav><div class="wrap">
 <a class="brand" href="{{ url_for('home') }}" title="Go to home page"><span class="mono">AA</span>Abhimanyu A</a>
 {% block homelinks %}{% endblock %}
@@ -21,7 +59,15 @@
 <a href="{{ url_for('login_page') }}" class="k">Log in</a><a class="btn p k" href="{{ url_for('signup_page') }}" style="color:#fff">Sign up</a>
 {% endif %}
 </div></nav>
+{% endif %}
 {% with msgs = get_flashed_messages() %}{% for m in msgs %}<div class="flash">{{ m }}</div>{% endfor %}{% endwith %}
 {% block body %}{% endblock %}
+{% if is_app %}
+</div>
+<script>
+(function(){var m=document.getElementById('menu'),c=document.getElementById('scrim');
+ if(!m)return;var t=function(){document.body.classList.toggle('sideopen');};m.addEventListener('click',t);if(c)c.addEventListener('click',t);})();
+</script>
+{% endif %}
 </body>
 </html>
