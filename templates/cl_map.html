@@ -1,28 +1,68 @@
 {% extends "base.html" %}
-{% block title %}Map your data · CostLens{% endblock %}
+{% block title %}Review · CostLens{% endblock %}
 {% block body %}
 <main class="page"><div class="wrap">
-<p class="muted"><a href="{{ url_for('cl_home') }}">CostLens</a> · Map your data</p>
-<h1>Confirm what your data means</h1>
-<p class="sub">CostLens profiled every sheet and suggested a role and column mapping
-{% if used_ai %}(refined by AI){% else %}(from built-in rules){% endif %}.
-Check each one — nothing is calculated until you approve it below.</p>
+<p class="muted"><a href="{{ url_for('cl_home') }}">CostLens</a> · Review</p>
+<h1>Here's what I understood</h1>
+<p class="sub">I read your files automatically{% if used_ai %} (with AI help){% endif %}.
+Check the summary, answer anything I'm unsure about, and hit Analyse.</p>
 
 <form method="post" action="{{ url_for('cl_run', token=token) }}">
 
+{% if mapped %}
+<div class="understood">
+<h3>I read your sheets as:</h3>
+<ul class="list">
+{% for s in mapped %}<li><b>{{ canonical[s.role].label }}</b> <span class="muted">— from “{{ s.sheet }}” ({{ s.file }})</span></li>{% endfor %}
+</ul>
+</div>
+{% endif %}
+
+{% if doubts %}
+<div class="doubts">
+<h3>A few things to check</h3>
+<ul class="list">
+{% for d in doubts %}<li>{% if d.i is not none %}<a href="#sheet-{{ d.i }}" class="doubtlink" data-i="{{ d.i }}">{{ d.q }}</a>{% else %}{{ d.q }}{% endif %}</li>{% endfor %}
+</ul>
+</div>
+{% else %}
+<div class="allgood">✓ Everything mapped cleanly — nothing to check. Just pick the periods and analyse.</div>
+{% endif %}
+
+<!-- Period pickers -->
+<div class="panel" style="margin-top:20px">
+<h3>Which two periods to compare?</h3>
+{% if periods %}
+<div class="prow">
+<label>Earlier period <select name="prev_period">{% for p in periods %}<option {{ 'selected' if loop.index==periods|length-1 }}>{{ p }}</option>{% endfor %}</select></label>
+<label>Later period <select name="cur_period">{% for p in periods %}<option {{ 'selected' if loop.last }}>{{ p }}</option>{% endfor %}</select></label>
+</div>
+{% else %}
+<p class="muted">I couldn't find a period column yet. Set one under "Adjust columns" below, then come back here.</p>
+<div class="prow"><label>Earlier <input name="prev_period"></label><label>Later <input name="cur_period"></label></div>
+{% endif %}
+</div>
+
+<div class="dl" style="margin-top:18px"><button class="btn p" type="submit">Analyse</button>
+<a class="btn" href="{{ url_for('cl_home') }}">Start over</a></div>
+
+<!-- Everything below is optional detail -->
+<details class="advanced"{% if doubts %} open{% endif %}>
+<summary>Adjust what each file is, and its columns</summary>
+<p class="muted small">I've filled these in for you. Only change them if something above looks wrong.</p>
+
 {% for s in sheets %}
 {% set si = loop.index0 %}
-<div class="dna">
+<div class="dna" id="sheet-{{ si }}">
 <div class="dnahead">
-<div><b>{{ s.sheet }}</b> <span class="muted">· {{ s.file }} · {{ s.rows }} rows · {{ s.columns|length }} columns</span></div>
-<label class="rolepick">Role
+<div><b>{{ s.sheet }}</b> <span class="muted">· {{ s.file }} · {{ s.rows }} rows</span></div>
+<label class="rolepick">This file is
 <select name="role_{{ si }}" data-sheet="{{ si }}" class="rolesel">
 <option value="">Ignore this sheet</option>
 {% for rk, rv in canonical.items() %}<option value="{{ rk }}" {{ 'selected' if s.role==rk }}>{{ rv.label }}</option>{% endfor %}
 </select>
 </label>
 </div>
-
 {% for rk, rv in canonical.items() %}
 <div class="fieldmap" data-role="{{ rk }}" data-for="{{ si }}"{% if s.role!=rk %} hidden{% endif %}>
 <p class="muted small">{{ rv.hint }}</p>
@@ -41,54 +81,39 @@ Check each one — nothing is calculated until you approve it below.</p>
 {% endfor %}
 </div>
 {% endfor %}
+</details>
 
-<div class="panel" style="margin-top:22px">
-<h3>Periods to compare</h3>
-{% if periods %}
-<div class="prow">
-<label>Previous <select name="prev_period">{% for p in periods %}<option {{ 'selected' if loop.index==periods|length-1 }}>{{ p }}</option>{% endfor %}</select></label>
-<label>Current <select name="cur_period">{% for p in periods %}<option {{ 'selected' if loop.last }}>{{ p }}</option>{% endfor %}</select></label>
-</div>
-{% else %}
-<p class="muted">No period column was detected yet. Map a "Period" column above, then come back.</p>
-<div class="prow"><label>Previous <input name="prev_period"></label><label>Current <input name="cur_period"></label></div>
-{% endif %}
-
-<h3 style="margin-top:18px">Materiality <span class="muted small">(leave blank to auto-set)</span></h3>
-<div class="prow">
+<details class="advanced">
+<summary>Advanced: materiality & method</summary>
+<div class="prow" style="margin-top:10px">
 <label>Overall ₹ <input name="mat_overall" inputmode="numeric" placeholder="auto"></label>
 <label>Performance ₹ <input name="mat_performance" inputmode="numeric" placeholder="auto"></label>
 <label>Trivial ₹ <input name="mat_trivial" inputmode="numeric" placeholder="auto"></label>
 </div>
-
-<h3 style="margin-top:18px">Price-variance method</h3>
-<label class="prow"><select name="method">
+<label class="prow" style="margin-top:10px">Price-variance method
+<select name="method">
 <option value="current_qty">Current-period quantities</option>
 <option value="previous_qty">Previous-period quantities</option>
 <option value="midpoint">Midpoint quantities</option>
 </select></label>
-</div>
+</details>
 
 <details class="privacy">
-<summary>Privacy Control Centre — what leaves your device</summary>
+<summary>Privacy — what leaves your device</summary>
 <ul class="list">
-<li><b>Local calculation engine:</b> every figure is computed by Python here. No file or transaction row is sent to the AI.</li>
-<li><b>AI data minimisation:</b> only column names and sanitised value shapes are ever sent, and only to suggest mappings.</li>
-<li><b>Files are not stored:</b> your uploads live in memory only while you map them.</li>
+<li><b>Every figure is computed by Python here.</b> No file or transaction row is sent to the AI.</li>
+<li>Only column names and sanitised value shapes are sent, and only to help read your files.</li>
+<li>Your uploads are held in memory only while you map them — never stored.</li>
 </ul>
-<p class="muted small" style="margin-top:8px">Exactly what would be sent to the AI for mapping:</p>
 <div class="payload">
 {% for s in preview %}
-<div><b>{{ s.sheet }}</b> <span class="muted">({{ s.file }})</span>
+<div><b>{{ s.sheet }}</b>
 <table class="mini"><tr><th>Column</th><th>Kind</th><th>Shape (sanitised)</th></tr>
 {% for c in s.columns %}<tr><td>{{ c.name }}</td><td>{{ c.kind }}</td><td class="muted">{{ c.shape|join(', ') }}</td></tr>{% endfor %}
 </table></div>
 {% endfor %}
 </div>
 </details>
-
-<div class="dl"><button class="btn p" type="submit">Run the investigation</button>
-<a class="btn" href="{{ url_for('cl_home') }}">Start over</a></div>
 </form>
 </div></main>
 <script>
@@ -97,5 +122,9 @@ document.querySelectorAll('.rolesel').forEach(sel=>{
   const upd=()=>document.querySelectorAll('.fieldmap[data-for="'+i+'"]').forEach(b=>{b.hidden=(b.dataset.role!==sel.value);});
   sel.addEventListener('change',upd); upd();
 });
+// clicking a doubt opens the detail section and scrolls to the sheet
+document.querySelectorAll('.doubtlink').forEach(a=>a.addEventListener('click',e=>{
+  document.querySelectorAll('details.advanced').forEach(d=>{d.open=true;});
+}));
 </script>
 {% endblock %}

@@ -27,10 +27,11 @@ it never invents a number, and you approve every mapping before anything is calc
 <h2>Upload your own</h2>
 <form method="post" action="{{ url_for('cl_upload') }}" enctype="multipart/form-data" class="panel" style="display:grid;gap:14px">
 <label>Name this analysis<br><input name="client_label" placeholder="e.g. ABC Ltd — Q2 review" style="width:100%"></label>
-<label>Excel files (financials, purchases, production, stock, sales…)<br>
+<label>Drop your Excel files — I'll work out what each one is<br>
 <input type="file" name="files" accept=".xlsx,.xlsm" multiple required></label>
-<p class="muted" style="margin:0">Up to {{ max_mb }} MB each. Your files are held in memory only while you map them, and are never stored.</p>
-<button class="btn p" type="submit">Upload & map</button>
+<p class="muted" style="margin:0">Works best with plain data tables (one row per line): a purchase register, production
+register, closing stock, sales, and a financial summary. Up to {{ max_mb }} MB each; files are never stored.</p>
+<button class="btn p" type="submit">Upload</button>
 </form>
 </div>
 </div>

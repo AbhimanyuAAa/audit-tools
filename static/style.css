@@ -243,3 +243,15 @@ table.mini th{background:var(--alt)}
 .kval{font-size:18px;font-weight:600}
 .linkbtn{background:none;border:none;color:var(--mute);cursor:pointer;text-decoration:underline;font:inherit;font-size:13px}
 @media(max-width:640px){form.samples{grid-template-columns:1fr}.kbody{grid-template-columns:1fr}.matrow{grid-template-columns:1fr}}
+
+/* CostLens review (simple) */
+.understood{border:1px solid var(--line);border-radius:10px;background:#fff;padding:14px 18px;margin:8px 0}
+.understood h3{margin-bottom:8px}
+.doubts{border:1px solid #d9b38c;background:#fdf6ee;border-radius:10px;padding:14px 18px;margin:12px 0}
+.doubts h3{color:#8a4b00;margin-bottom:8px}
+.doubtlink{font-weight:500}
+.allgood{border:1px solid #bfe3cd;background:#eafaf0;border-radius:10px;padding:12px 18px;margin:12px 0;color:#17663a;font-weight:600}
+details.advanced{margin:16px 0;border:1px solid var(--line);border-radius:10px;padding:10px 14px;background:var(--alt)}
+details.advanced>summary{cursor:pointer;font-weight:600;color:var(--acc)}
+details.advanced .dna{background:#fff}
+.dna:target{box-shadow:0 0 0 3px var(--accSoft);border-color:var(--acc)}

@@ -361,6 +361,31 @@ def _pending_periods(files, sheets):
         return []
 
 
+def _doubts(sheets):
+    """Only the genuine questions: unknown sheets and missing required fields."""
+    doubts = []
+    roles = set()
+    for i, s in enumerate(sheets):
+        if not s.get("role"):
+            # only ask about a sheet that actually looks like it holds data
+            if s["rows"] >= 3 and len(s["columns"]) >= 2:
+                doubts.append({"i": i, "sheet": s["sheet"],
+                               "q": f"What is \u201c{s['sheet']}\u201d? Tell me its role, or leave it ignored."})
+            continue
+        roles.add(s["role"])
+        req = [f for f in CANONICAL[s["role"]]["fields"] if f["required"]]
+        missing = [f["label"] for f in req if f["key"] not in s["map"]]
+        if missing:
+            doubts.append({"i": i, "sheet": s["sheet"],
+                           "q": f"In \u201c{s['sheet']}\u201d, I still need: {', '.join(missing)}."})
+    if "financials" not in roles:
+        doubts.append({"i": None, "sheet": None,
+                       "q": "I didn't find a financial summary (cost of materials consumed, change in "
+                            "inventories, revenue). Map one for the headline consumption % — or analyse "
+                            "the operational factors without it."})
+    return doubts
+
+
 @app.route("/tools/costlens/map/<token>")
 @login_required
 def cl_map(token):
@@ -370,9 +395,12 @@ def cl_map(token):
         return redirect(url_for("cl_home"))
     periods = _pending_periods(p["files"], p["sheets"])
     preview = cl_ai.payload_preview(p["sheets"])
+    doubts = _doubts(p["sheets"])
+    mapped = [s for s in p["sheets"] if s.get("role")]
     return render_template("cl_map.html", token=token, sheets=p["sheets"], canonical=CANONICAL,
                            kinds=KINDS, periods=periods, label=p.get("label", ""),
-                           preview=preview, ai_on=cl_ai.available(), used_ai=p["used_ai"])
+                           preview=preview, ai_on=cl_ai.available(), used_ai=p["used_ai"],
+                           doubts=doubts, mapped=mapped)
 
 
 @app.route("/tools/costlens/map/<token>", methods=["POST"])
