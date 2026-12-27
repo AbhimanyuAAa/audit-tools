@@ -4,7 +4,7 @@
 <main class="page alt" style="min-height:70vh">
 <div class="panel form">
 <h1>{{ 'Log in' if mode == 'login' else 'Create your account' }}</h1>
-<p class="sub">{{ 'Use your email and password to open the tools.' if mode == 'login' else 'Free to use. Your files are never stored.' }}</p>
+<p class="sub">{{ 'Use your email and password to open the tools.' if mode == 'login' else 'Free to use. Your files are processed in memory and never saved to our servers — only the results you see are kept.' }}</p>
 <form method="post">
 {% if mode == 'signup' %}<label for="name">Name</label><input id="name" name="name" type="text" required autocomplete="name">{% endif %}
 <label for="email">Email</label><input id="email" name="email" type="email" required autocomplete="email">

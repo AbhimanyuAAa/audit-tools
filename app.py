@@ -35,6 +35,14 @@ app.config.update(
     SQLALCHEMY_DATABASE_URI=os.environ.get("DATABASE_URL", f"sqlite:///{BASE / 'local.db'}"),
     SQLALCHEMY_ENGINE_OPTIONS={"pool_pre_ping": True},
     MAX_CONTENT_LENGTH=MAX_MB * 1024 * 1024,
+    # Session-cookie hardening. Secure only in the hosted (HTTPS) environment so
+    # local http development can still sign in.
+    SESSION_COOKIE_HTTPONLY=True,
+    SESSION_COOKIE_SAMESITE="Lax",
+    SESSION_COOKIE_SECURE=bool(os.environ.get("RENDER")),
+    REMEMBER_COOKIE_HTTPONLY=True,
+    REMEMBER_COOKIE_SAMESITE="Lax",
+    REMEMBER_COOKIE_SECURE=bool(os.environ.get("RENDER")),
 )
 db.init_app(app)
 login = LoginManager(app)
