@@ -125,6 +125,71 @@ def workpaper(analysis, result) -> bytes:
     for col, w in zip("ABC", (26, 14, 60)):
         ws.column_dimensions[col].width = w
 
+    # ---- Cost vs revenue split
+    rs = result.get("ratio_split")
+    if rs:
+        ws = wb.create_sheet("Cost vs revenue")
+        ws["A1"] = "Why the consumption % moved — cost or revenue?"
+        ws["A1"].font = Font(bold=True, size=12)
+        _hdr(ws, 3, ["Source", "Effect on ratio (pp)", "Underlying move (₹)"])
+        ws.cell(row=4, column=1, value="From consumption")
+        ws.cell(row=4, column=2, value=rs["cons_pp"])
+        ws.cell(row=4, column=3, value=rs["cons_delta"])
+        ws.cell(row=5, column=1, value="From revenue")
+        ws.cell(row=5, column=2, value=rs["rev_pp"])
+        ws.cell(row=5, column=3, value=rs["rev_delta"])
+        ws.cell(row=6, column=1, value="Net ratio movement").font = BOLD
+        ws.cell(row=6, column=2, value="=SUM(B4:B5)").font = BOLD
+        ws.cell(row=8, column=1, value="Method: symmetric (Shapley) decomposition of R = C / S; "
+                "the two parts reconcile exactly to the ratio movement.").alignment = WRAP
+        for col, w in zip("ABC", (24, 22, 24)):
+            ws.column_dimensions[col].width = w
+
+    # ---- Material drill-down
+    tm = result.get("top_movers")
+    if tm and tm.get("rows"):
+        ws = wb.create_sheet("Material drill-down")
+        ws["A1"] = f"Which materials moved the price effect ({_fmt_inr(tm['total'])})"
+        ws["A1"].font = Font(bold=True, size=12)
+        _hdr(ws, 3, ["Material", "Prev rate", "Current rate", "Change %", "₹ impact"])
+        row = 4
+        for m in tm["rows"]:
+            ws.cell(row=row, column=1, value=m["material"])
+            ws.cell(row=row, column=2, value=m["rate_prev"])
+            ws.cell(row=row, column=3, value=m["rate_cur"])
+            ws.cell(row=row, column=4, value=m["change"])
+            ws.cell(row=row, column=5, value=m["impact"])
+            row += 1
+        if tm.get("others_n"):
+            ws.cell(row=row, column=1, value=f"+ {tm['others_n']} other materials").font = BOLD
+            ws.cell(row=row, column=5, value=tm["others"]).font = BOLD
+        for col, w in zip("ABCDE", (20, 14, 14, 12, 18)):
+            ws.column_dimensions[col].width = w
+
+    # ---- Investigation plan (Challenge my analysis)
+    inv = result.get("investigation")
+    if inv:
+        ws = wb.create_sheet("Investigation plan")
+        ws["A1"] = "Challenge this analysis — alternatives & next steps"
+        ws["A1"].font = Font(bold=True, size=12)
+        _hdr(ws, 3, ["Driver", "Type", "Point", "Test / reason"])
+        row = 4
+        for it in inv:
+            for a in it["alternatives"]:
+                ws.cell(row=row, column=1, value=it["label"])
+                ws.cell(row=row, column=2, value="Alternative explanation")
+                ws.cell(row=row, column=3, value=a["explanation"]).alignment = WRAP
+                ws.cell(row=row, column=4, value=a["test"]).alignment = WRAP
+                row += 1
+            for p in it["procedures"]:
+                ws.cell(row=row, column=1, value=it["label"])
+                ws.cell(row=row, column=2, value="Procedure")
+                ws.cell(row=row, column=3, value=p["step"]).alignment = WRAP
+                ws.cell(row=row, column=4, value=p["reason"]).alignment = WRAP
+                row += 1
+        for col, w in zip("ABCD", (22, 22, 50, 50)):
+            ws.column_dimensions[col].width = w
+
     # ---- Audit replay
     ws = wb.create_sheet("Audit replay")
     rep = analysis.replay() if hasattr(analysis, "replay") else {}

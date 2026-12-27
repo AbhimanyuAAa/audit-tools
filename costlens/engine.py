@@ -485,6 +485,9 @@ def run_analysis(tables, cur, prev, materiality=None, method="current_qty"):
         "anomalies": [{"kind": k, "data": d} for k, d in anom],
         "trend": _trend(fin),
     }
+    result["ratio_split"] = ratio_decomposition(headline)
+    result["top_movers"] = top_movers(tables, cur, prev, method)
+    result["investigation"] = investigation(result, result["top_movers"])
     _apply_materiality(result, materiality)
     return result
 
@@ -620,6 +623,161 @@ def conclusion(result):
     if any(f["metric_id"] == "RED_FLAG_VALUATION" for f in result.get("findings", [])):
         parts.append("Watch-out: closing stock is valued lower while input costs rose.")
     return parts
+
+
+def ratio_decomposition(headline):
+    """Split the consumption% movement into a consumption-driven part and a
+    revenue-driven part using a symmetric (Shapley) decomposition. The two parts
+    reconcile exactly to the ratio movement. R = C / S."""
+    if not headline:
+        return None
+    C0, C1 = headline.get("num_prev"), headline.get("num_cur")
+    S0, S1 = headline.get("rev_prev"), headline.get("rev_cur")
+    if None in (C0, C1, S0, S1) or not S0 or not S1:
+        return None
+    dR = C1 / S1 - C0 / S0
+    dR_C = (C1 - C0) / 2 * (1 / S0 + 1 / S1)     # from the change in consumption
+    dR_S = (C0 + C1) / 2 * (1 / S1 - 1 / S0)     # from the change in revenue
+    return {
+        "dr_pp": round(dR * 100, 2),
+        "cons_pp": round(dR_C * 100, 2),
+        "rev_pp": round(dR_S * 100, 2),
+        "cons_delta": round(C1 - C0), "rev_delta": round(S1 - S0),
+        "cons_dir": "rose" if C1 > C0 else ("fell" if C1 < C0 else "held"),
+        "rev_dir": "rose" if S1 > S0 else ("fell" if S1 < S0 else "held"),
+    }
+
+
+def top_movers(tables, cur, prev, method="current_qty", top=8):
+    """Which individual materials drove the raw-material price effect. Each row's
+    impact = (rate_cur - rate_prev) x quantity basis, so the rows reconcile to the
+    MATERIAL_PRICE_VARIANCE factor. Generic: works for any purchase register."""
+    p = tables.get("purchases")
+    if p is None or not {"material_id", "quantity", "value", "period"}.issubset(p.columns):
+        return None
+    cur_r = p[p["period"] == cur].groupby("material_id").agg(q=("quantity", "sum"), v=("value", "sum"))
+    prev_r = p[p["period"] == prev].groupby("material_id").agg(q=("quantity", "sum"), v=("value", "sum"))
+    cur_r["rate"] = cur_r["v"] / cur_r["q"].replace(0, pd.NA)
+    prev_r["rate"] = prev_r["v"] / prev_r["q"].replace(0, pd.NA)
+    common = cur_r.join(prev_r, lsuffix="_c", rsuffix="_p", how="inner").dropna(subset=["rate_c", "rate_p"])
+    if common.empty:
+        return None
+    if method == "previous_qty":
+        basis = common["q_p"]
+    elif method == "midpoint":
+        basis = (common["q_c"] + common["q_p"]) / 2
+    else:
+        basis = common["q_c"]
+    common = common.assign(impact=(common["rate_c"] - common["rate_p"]) * basis,
+                           chg=(common["rate_c"] - common["rate_p"]) / common["rate_p"] * 100)
+    rows = [{"material": str(m), "rate_prev": round(float(r["rate_p"]), 2),
+             "rate_cur": round(float(r["rate_c"]), 2), "change": round(float(r["chg"]), 1),
+             "impact": round(float(r["impact"]))}
+            for m, r in common.iterrows()]
+    rows.sort(key=lambda x: -abs(x["impact"]))
+    rest = rows[top:]
+    return {"rows": rows[:top], "others": round(sum(x["impact"] for x in rest)) if rest else 0,
+            "others_n": len(rest), "total": round(float(common["impact"].sum()))}
+
+
+# Generic, industry-agnostic investigation rules: alternative explanations a good
+# auditor would consider, and the next procedures that would test them.
+INVESTIGATION_RULES = {
+    "MATERIAL_PRICE_VARIANCE": {
+        "alternatives": [
+            ("The rate rose because the material grade or specification changed, not the market price.",
+             "Compare current vs prior item descriptions/grades for the top movers, then recompute like-for-like."),
+            ("Freight, duty or other landed costs rose while the basic purchase price held.",
+             "Decompose the invoice rate into basic price vs freight / duty / other charges."),
+            ("The supplier mix shifted toward costlier vendors.",
+             "Compare supplier-wise rates for the same material and check for new major suppliers."),
+        ],
+        "procedures": [
+            ("Vouch purchase invoices for the top-contributing materials.", "These items drive most of the price effect."),
+            ("Obtain PO approvals / supplier rate comparisons for the largest increases.", "Confirms the increase is genuine and authorised."),
+            ("Review purchase returns and credit notes after period-end.", "Returns can reverse part of the recorded cost."),
+        ]},
+    "YIELD_VARIANCE": {
+        "alternatives": [
+            ("Output fell because of a product-mix shift, not a real efficiency loss.",
+             "Split production by product and recompute yield within each product."),
+            ("Input was over- or under-stated by a stock cut-off or issue-timing difference.",
+             "Reconcile material issues to production for the period."),
+        ],
+        "procedures": [
+            ("Obtain the production in-charge's explanation for the yield change.", "Operational causes aren't visible in the ledgers."),
+            ("Reconcile input issues to output for the period.", "Confirms the yield figure is complete and comparable."),
+        ]},
+    "REJECTION_ANALYSIS": {
+        "alternatives": [
+            ("Rejection rose on one product or line, not across the board.",
+             "Break rejection down by product / line to locate it."),
+            ("A classification change moved scrap between rejection and normal loss.",
+             "Check how scrap and rework were classified in each period."),
+        ],
+        "procedures": [
+            ("Trace rejection quantities to scrap / rework records.", "Confirms the rejection is real and recorded consistently."),
+            ("Check scrap recovery / sale value against the loss.", "Net loss after recovery may be smaller than the gross figure."),
+        ]},
+    "VALUATION_BRIDGE": {
+        "alternatives": [
+            ("The closing-stock rate moved because of a genuine cost change, not a valuation choice.",
+             "Compare the closing rate to the period's actual input cost."),
+            ("A change in the valuation method or overhead absorption shifted the rate.",
+             "Confirm the stock valuation basis is unchanged between periods."),
+        ],
+        "procedures": [
+            ("Obtain the closing-stock valuation working and confirm the basis.", "A lower closing rate raises the P&L charge and inflates consumption."),
+            ("Test closing WIP/FG rates against recent costs.", "Checks for under-valuation of closing inventory."),
+        ]},
+    "MATERIAL_MIX_VARIANCE": {
+        "alternatives": [
+            ("The mix shift reflects a genuine change in what was produced.",
+             "Tie the mix change to the product / output mix for the period."),
+            ("A new or substituted material entered the basket.",
+             "List materials new to this period and treat them separately from like-for-like."),
+        ],
+        "procedures": [
+            ("Review newly introduced or substituted materials.", "Substitution can masquerade as a mix or price effect."),
+            ("Confirm the production mix matches the material mix shift.", "Links the material change to real output."),
+        ]},
+}
+
+
+def investigation(result, movers=None):
+    """"Challenge my analysis": for the biggest factors (and the residual), surface
+    alternative explanations and the specific procedures that would test them. All
+    rule-based in Python; generic across industries."""
+    items = []
+    factors = sorted(result.get("factors", []), key=lambda c: -abs(c["value"]))
+    for c in factors[:3]:
+        rid = c["recipe_id"]
+        rule = INVESTIGATION_RULES.get(rid)
+        if not rule or abs(c["value"]) < 1:
+            continue
+        procs = [{"step": s, "reason": r} for s, r in rule["procedures"]]
+        if rid == "MATERIAL_PRICE_VARIANCE" and movers and movers.get("rows"):
+            names = ", ".join(m["material"] for m in movers["rows"][:3])
+            procs[0] = {"step": procs[0]["step"] + f" \u2014 start with {names}.", "reason": procs[0]["reason"]}
+        items.append({"factor_id": rid, "label": FACTOR_LABELS.get(rid, c["label"]),
+                      "impact": c["value"],
+                      "alternatives": [{"explanation": a, "test": t} for a, t in rule["alternatives"]],
+                      "procedures": procs})
+    res, dn = result.get("residual"), result.get("delta_num")
+    if res is not None and dn and abs(res) / abs(dn) * 100 >= 5:
+        share = abs(res) / abs(dn) * 100
+        items.append({"factor_id": "RESIDUAL", "label": "Unexplained residual", "impact": res,
+                      "alternatives": [
+                          {"explanation": "Cost categories not in the mapped data (power, consumables, overheads) moved.",
+                           "test": "Map the direct-expense / overhead ledgers and re-run."},
+                          {"explanation": "Cut-off or stock-adjustment entries fell between the periods.",
+                           "test": "Review journal and stock adjustments around period-end."}],
+                      "procedures": [
+                          {"step": "Map any available direct-expense and overhead ledgers.",
+                           "reason": f"{share:.0f}% of the movement is still unexplained."},
+                          {"step": "Scan manual stock and cut-off adjustments between the periods.",
+                           "reason": "These commonly create an unexplained residual."}]})
+    return items
 
 
 def _apply_materiality(result, m):

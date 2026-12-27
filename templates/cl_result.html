@@ -60,6 +60,35 @@ The factor analysis and checks below still run on the operational data.</div>
 <a class="btn" href="{{ url_for('cl_home') }}">New analysis</a>
 </div>
 
+<!-- ===================== Cost or revenue? (two-sided split) ===================== -->
+{% set rs = r.ratio_split %}
+{% if rs %}
+<div class="split reveal">
+<h3>Did the ratio move because of cost or revenue?</h3>
+<p class="muted small">Consumption % is a ratio, so it can move because consumption changed, revenue changed, or both.
+This splits the {{ '%+.2f'|format(rs.dr_pp) }} pp move into the two — the parts reconcile exactly.</p>
+<div class="splitrow">
+<div class="splitcell"><span class="ktl">From consumption</span>
+  <b class="{{ 'up' if rs.cons_pp>0 else 'down' }}">{{ '%+.2f'|format(rs.cons_pp) }} pp</b>
+  <span class="sm">consumption {{ rs.cons_dir }} by {{ rs.cons_delta|inr }}</span></div>
+<div class="splitop">+</div>
+<div class="splitcell"><span class="ktl">From revenue</span>
+  <b class="{{ 'up' if rs.rev_pp>0 else 'down' }}">{{ '%+.2f'|format(rs.rev_pp) }} pp</b>
+  <span class="sm">revenue {{ rs.rev_dir }} by {{ rs.rev_delta|inr }}</span></div>
+<div class="splitop">=</div>
+<div class="splitcell total"><span class="ktl">Net ratio move</span>
+  <b>{{ '%+.2f'|format(rs.dr_pp) }} pp</b>
+  <span class="sm">{{ '%.1f'|format(h.ratio_prev*100) }}% → {{ '%.1f'|format(h.ratio_cur*100) }}%</span></div>
+</div>
+<p class="small">
+{%- if rs.cons_pp>0 and rs.rev_pp<0 %}Consumption pushed the ratio up by {{ '%.2f'|format(rs.cons_pp) }} pp; higher revenue cushioned it by {{ '%.2f'|format(-rs.rev_pp) }} pp. The movement is a <b>cost</b> story, not a revenue one.
+{%- elif rs.cons_pp>0 and rs.rev_pp>0 %}Both sides worked against you: higher consumption added {{ '%.2f'|format(rs.cons_pp) }} pp and lower/weaker revenue added {{ '%.2f'|format(rs.rev_pp) }} pp.
+{%- elif rs.cons_pp<0 and rs.rev_pp>0 %}Consumption actually eased ({{ '%.2f'|format(rs.cons_pp) }} pp), but a revenue shortfall drove the ratio up {{ '%.2f'|format(rs.rev_pp) }} pp — this is a <b>revenue</b> story, not a material-efficiency one.
+{%- else %}Consumption and revenue both moved in the company's favour on this ratio.
+{%- endif %}</p>
+</div>
+{% endif %}
+
 <!-- ===================== What drove it: bridge + donut ===================== -->
 <h2 style="margin-top:34px">What drove the movement</h2>
 <div class="twocharts reveal">
@@ -109,6 +138,45 @@ The factor analysis and checks below still run on the operational data.</div>
 </div>
 {% endfor %}
 </div>
+
+<!-- ===================== Material drill-down ===================== -->
+{% set tm = r.top_movers %}
+{% if tm and tm.rows %}
+<h2>Which materials moved the price effect</h2>
+<p class="muted">The {{ tm.total|inr }} raw-material price effect, drilled down to individual materials — largest ₹ impact first.
+These reconcile to the price factor, so you can see exactly which items to investigate.</p>
+<table class="hist movers reveal">
+<thead><tr><th>Material</th><th>Prev rate</th><th>Current rate</th><th>Change</th><th>₹ impact</th></tr></thead>
+<tbody>
+{% for m in tm.rows %}
+<tr><td class="mono">{{ m.material }}</td><td>{{ '%.2f'|format(m.rate_prev) }}</td><td>{{ '%.2f'|format(m.rate_cur) }}</td>
+<td><span class="pill {{ 'high' if m.change|abs > 15 else 'medium' }}">{{ '%+.1f'|format(m.change) }}%</span></td>
+<td>{{ m.impact|inr }}</td></tr>
+{% endfor %}
+{% if tm.others_n %}
+<tr class="total-row"><td>+ {{ tm.others_n }} other material{{ 's' if tm.others_n > 1 }}</td><td></td><td></td><td></td><td>{{ tm.others|inr }}</td></tr>
+{% endif %}
+</tbody>
+</table>
+{% endif %}
+
+<!-- ===================== Challenge my analysis ===================== -->
+{% if r.investigation %}
+<h2>Challenge this analysis</h2>
+<p class="muted">Most tools hand you one answer. CostLens also questions it: for the biggest drivers, here are the
+alternative explanations a reviewer should rule out — and the exact checks that would test each one.</p>
+{% for it in r.investigation %}
+<article class="chal reveal">
+<header><b>{{ it.label }}</b><span class="fimp {{ 'up' if it.impact>0 else 'down' }}">{{ it.impact|inr }}</span></header>
+<div class="chalgrid">
+<div><h4>Could it also be…</h4>
+<ul class="list small">{% for a in it.alternatives %}<li>{{ a.explanation }}<br><span class="muted">Test: {{ a.test }}</span></li>{% endfor %}</ul></div>
+<div><h4>What to check next</h4>
+<ol class="list small proc">{% for p in it.procedures %}<li>{{ p.step }}<br><span class="muted">{{ p.reason }}</span></li>{% endfor %}</ol></div>
+</div>
+</article>
+{% endfor %}
+{% endif %}
 
 <!-- ===================== Findings ===================== -->
 <h2>Findings</h2>
