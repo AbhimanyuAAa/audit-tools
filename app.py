@@ -9,6 +9,7 @@ from pathlib import Path
 from dotenv import load_dotenv
 from flask import (Flask, abort, flash, redirect, render_template, request, send_file, url_for)
 from flask_login import (LoginManager, current_user, login_required, login_user, logout_user)
+from flask_wtf.csrf import CSRFError, CSRFProtect
 import io
 
 from models import Analysis, Dismissal, Finding, Scan, User, db
@@ -45,6 +46,7 @@ app.config.update(
     REMEMBER_COOKIE_SECURE=bool(os.environ.get("RENDER")),
 )
 db.init_app(app)
+csrf = CSRFProtect(app)  # protects every state-changing POST; forms carry {{ csrf_token() }}
 login = LoginManager(app)
 login.login_view = "login_page"
 login.login_message = "Please log in to use the tools."
@@ -586,6 +588,12 @@ def cl_report_dl(aid):
 def too_big(_):
     flash(f"That file is over {MAX_MB} MB. Try a smaller workbook.")
     return redirect(url_for("wbg"))
+
+
+@app.errorhandler(CSRFError)
+def csrf_error(_):
+    flash("Your session timed out for security. Please try that again.")
+    return redirect(request.referrer or url_for("home"))
 
 
 if __name__ == "__main__":

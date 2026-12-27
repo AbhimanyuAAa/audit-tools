@@ -5,7 +5,7 @@
 <div>
 <h1>WorkbookGuard</h1>
 <p class="sub">Check your working paper the way a strict senior would, before your reviewer does.</p>
-<form id="up" method="post" action="{{ url_for('wbg_scan') }}" enctype="multipart/form-data">
+<form id="up" method="post" action="{{ url_for('wbg_scan') }}" enctype="multipart/form-data"><input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
 <label class="drop" id="drop" for="file">
 <input id="file" name="file" type="file" accept=".xlsx,.xlsm">
 <p class="big" id="dropt">Drop your Excel file here, or click to choose</p>
@@ -14,7 +14,7 @@
 <div class="btns"><button class="btn p" type="submit" id="go">Run the checks</button></div>
 </form>
 <div class="or">or</div>
-<form method="post" action="{{ url_for('wbg_scan') }}"><input type="hidden" name="sample" value="1">
+<form method="post" action="{{ url_for('wbg_scan') }}"><input type="hidden" name="csrf_token" value="{{ csrf_token() }}"><input type="hidden" name="sample" value="1">
 <button class="btn" type="submit">Try with a sample file</button>
 <span class="muted" style="margin-left:8px">A fixed asset register with 500 dummy assets</span></form>
 </div>

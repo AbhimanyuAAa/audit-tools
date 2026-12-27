@@ -7,7 +7,7 @@
 <p class="sub">I read your files automatically{% if used_ai %} (with AI help){% endif %}.
 Check the summary, answer anything I'm unsure about, and hit Analyse.</p>
 
-<form method="post" action="{{ url_for('cl_run', token=token) }}">
+<form method="post" action="{{ url_for('cl_run', token=token) }}"><input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
 
 {% if mapped %}
 <div class="understood">

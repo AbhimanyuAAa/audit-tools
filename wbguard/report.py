@@ -9,6 +9,18 @@ from openpyxl.styles import Alignment, Font, PatternFill
 FILL = {"high": "F8C9C9", "medium": "FBE3B5", "low": "FFF6C8"}
 NAVY = "0B2A4A"
 
+# Spreadsheet formula-injection guard: a string pulled from an uploaded file
+# (e.g. a cell's found value, a sheet name) could start with =, +, -, @ and be
+# re-interpreted as a live formula when the generated report is opened. Forcing
+# the cell to a string type keeps it literal text without altering the display.
+_RISKY = "=+-@\t\r"
+
+
+def _defuse_row(ws, row_idx):
+    for c in ws[row_idx]:
+        if isinstance(c.value, str) and c.value[:1] in _RISKY:
+            c.data_type = "s"
+
 
 def findings_report(scan, findings) -> bytes:
     wb = Workbook()
@@ -26,6 +38,7 @@ def findings_report(scan, findings) -> bytes:
         row = [n, f.severity.title(), f.title, f.sheet, f.cell, f.message, f.found, f.expected or f.fix,
                f.impact, "Yes" if f.dismissed else ""]
         ws.append(row)
+        _defuse_row(ws, ws.max_row)
         ws.cell(ws.max_row, 2).fill = PatternFill("solid", fgColor=FILL[f.severity])
         ws.cell(ws.max_row, 9).number_format = "#,##,##0;-#,##,##0"
     for col, w in zip("ABCDEFGHIJ", [5, 10, 22, 22, 12, 70, 34, 40, 14, 11]):

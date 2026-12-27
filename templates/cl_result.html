@@ -240,7 +240,7 @@ This splits the {{ '%+.2f'|format(rs.dr_pp) }} pp move into the two — the part
 {% set chs = challenges.get(f.finding_id) %}
 {% if chs %}<div class="chlog">{% for c in chs %}<p class="small"><b>Challenge</b> — {{ c.text }} <span class="muted">({{ c.by }}, {{ c.at }})</span></p>{% endfor %}</div>{% endif %}
 <details class="challenge no-print"><summary>Challenge this finding</summary>
-<form method="post" action="{{ url_for('cl_challenge', aid=a.id) }}">
+<form method="post" action="{{ url_for('cl_challenge', aid=a.id) }}"><input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
 <input type="hidden" name="finding_id" value="{{ f.finding_id }}">
 <input name="text" placeholder="e.g. is this a grade shift, not a price rise?" aria-label="Challenge">
 <button class="btn" type="submit">Record challenge</button>
@@ -332,7 +332,7 @@ trivial ₹{{ '{:,.0f}'.format(r.materiality.trivial) }}. Each finding's bar is 
 <div class="no-print">
 <h3 class="mini-h" id="studio">Custom KPI studio</h3>
 <p class="muted">Define any metric over your mapped fields — it's computed by Python across every period.</p>
-<form method="post" action="{{ url_for('cl_kpi', aid=a.id) }}" class="kpiform">
+<form method="post" action="{{ url_for('cl_kpi', aid=a.id) }}" class="kpiform"><input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
 <input name="name" placeholder="KPI name, e.g. RM cost per good unit" required>
 <select name="table" id="kt">{% for t, fs in kpi_fields.items() %}<option value="{{ t }}">{{ t }}</option>{% endfor %}</select>
 <select name="num" id="kn"></select>
@@ -344,7 +344,7 @@ trivial ₹{{ '{:,.0f}'.format(r.materiality.trivial) }}. Each finding's bar is 
 <div class="kpi">
 <div class="khead"><b>{{ k.name }}</b>
 <span class="muted small">{{ k.table }}: {{ k.num }} ÷ {{ k.den }}</span>
-<form method="post" action="{{ url_for('cl_kpi_del', aid=a.id, idx=loop.index0) }}" style="margin-left:auto">
+<form method="post" action="{{ url_for('cl_kpi_del', aid=a.id, idx=loop.index0) }}" style="margin-left:auto"><input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
 <button class="linkbtn" title="Remove">remove</button></form></div>
 <div class="kbody">
 <div class="kval">{% if k.prev is not none %}{{ '%.3f'|format(k.prev) }} → {{ '%.3f'|format(k.cur) }}

@@ -18,6 +18,18 @@ BOLD = Font(bold=True)
 THIN = Border(*(Side(style="thin", color="DDDDDD"),) * 4)
 WRAP = Alignment(wrap_text=True, vertical="top")
 
+# Formula-injection guard for strings that come from an uploaded file or user
+# input (client label, material codes): if they start with =, +, -, @ openpyxl
+# would write a live formula. Force string type so they stay literal text.
+_RISKY = "=+-@\t\r"
+
+
+def _text(cell):
+    """Neutralise a cell whose value could be read as a spreadsheet formula."""
+    if isinstance(cell.value, str) and cell.value[:1] in _RISKY:
+        cell.data_type = "s"
+    return cell
+
 
 def _hdr(ws, row, cols):
     for i, c in enumerate(cols, 1):
@@ -41,7 +53,7 @@ def workpaper(analysis, result) -> bytes:
     ws.title = "Summary"
     ws["A1"] = "CostLens — Consumption investigation"
     ws["A1"].font = Font(bold=True, size=14)
-    ws["A2"] = analysis.client_label
+    _text(ws.cell(row=2, column=1, value=analysis.client_label))
     ws["A3"] = f"{result['prev']} → {result['cur']}   ·   engine v{result['engine_version']}"
     h = result.get("headline") or {}
     r = 5
@@ -154,7 +166,7 @@ def workpaper(analysis, result) -> bytes:
         _hdr(ws, 3, ["Material", "Prev rate", "Current rate", "Change %", "₹ impact"])
         row = 4
         for m in tm["rows"]:
-            ws.cell(row=row, column=1, value=m["material"])
+            _text(ws.cell(row=row, column=1, value=m["material"]))
             ws.cell(row=row, column=2, value=m["rate_prev"])
             ws.cell(row=row, column=3, value=m["rate_cur"])
             ws.cell(row=row, column=4, value=m["change"])

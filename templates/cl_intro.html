@@ -18,14 +18,14 @@ it never invents a number, and you approve every mapping before anything is calc
 <div>
 <h2>Try a sample</h2>
 <p class="muted">Two very different businesses, same engine — to see how it adapts.</p>
-<form method="post" action="{{ url_for('cl_upload') }}" class="samples">
+<form method="post" action="{{ url_for('cl_upload') }}" class="samples"><input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
 <button class="card link" name="sample" value="foundry"><span class="tag">Demo</span><h3>Foundry</h3><p>Engineering castings — 8 quarters, item-level purchases, production, stock.</p><span class="more">Analyse →</span></button>
 <button class="card link" name="sample" value="textile"><span class="tag">Demo</span><h3>Textile mill</h3><p>Spinning — different columns, units and layout entirely.</p><span class="more">Analyse →</span></button>
 </form>
 </div>
 <div>
 <h2>Upload your own</h2>
-<form method="post" action="{{ url_for('cl_upload') }}" enctype="multipart/form-data" class="panel" style="display:grid;gap:14px">
+<form method="post" action="{{ url_for('cl_upload') }}" enctype="multipart/form-data" class="panel" style="display:grid;gap:14px"><input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
 <label>Name this analysis<br><input name="client_label" placeholder="e.g. ABC Ltd — Q2 review" style="width:100%"></label>
 <label>Drop your Excel files — I'll work out what each one is<br>
 <input type="file" name="files" accept=".xlsx,.xlsm" multiple required></label>
