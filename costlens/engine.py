@@ -488,8 +488,42 @@ def run_analysis(tables, cur, prev, materiality=None, method="current_qty"):
     result["ratio_split"] = ratio_decomposition(headline)
     result["top_movers"] = top_movers(tables, cur, prev, method)
     result["investigation"] = investigation(result, result["top_movers"])
+    result["exec_summary"] = executive_summary(result)
     _apply_materiality(result, materiality)
     return result
+
+
+def executive_summary(result):
+    """Headline figures for the executive band: ranked drivers, the pp split
+    between explained factors and the unexplained residual, and the top driver.
+    All derived by plain arithmetic from already-computed, reconciled figures."""
+    factors = result.get("factors") or []
+    ranked = sorted(factors, key=lambda f: abs(f.get("value") or 0), reverse=True)
+    maxabs = abs(ranked[0]["value"]) if ranked else 0
+    for f in ranked:
+        f["bar_pct"] = round(abs(f.get("value") or 0) / maxabs * 100) if maxabs else 0
+
+    h = result.get("headline") or {}
+    dr_pp = (h["ratio_cur"] - h["ratio_prev"]) * 100 if h else None
+    delta = result.get("delta_num")
+    resid = result.get("residual")
+    expl_pp = resid_pp = expl_pct = None
+    if dr_pp is not None and delta:
+        share_resid = (resid / delta) if resid is not None else 0
+        resid_pp = round(dr_pp * share_resid, 2)
+        expl_pp = round(dr_pp - resid_pp, 2)
+        expl_pct = round((1 - abs(share_resid)) * 100)
+
+    top = ranked[0] if ranked else None
+    return {
+        "ranked": ranked,
+        "dr_pp": round(dr_pp, 2) if dr_pp is not None else None,
+        "explained_pp": expl_pp,
+        "residual_pp": resid_pp,
+        "explained_pct": expl_pct,
+        "top_label": top["label"] if top else None,
+        "top_id": top.get("recipe_id") if top else None,
+    }
 
 
 def _trend(fin):
