@@ -1,0 +1,101 @@
+{% extends "base.html" %}
+{% block title %}Map your data · CostLens{% endblock %}
+{% block body %}
+<main class="page"><div class="wrap">
+<p class="muted"><a href="{{ url_for('cl_home') }}">CostLens</a> · Map your data</p>
+<h1>Confirm what your data means</h1>
+<p class="sub">CostLens profiled every sheet and suggested a role and column mapping
+{% if used_ai %}(refined by AI){% else %}(from built-in rules){% endif %}.
+Check each one — nothing is calculated until you approve it below.</p>
+
+<form method="post" action="{{ url_for('cl_run', token=token) }}">
+
+{% for s in sheets %}
+{% set si = loop.index0 %}
+<div class="dna">
+<div class="dnahead">
+<div><b>{{ s.sheet }}</b> <span class="muted">· {{ s.file }} · {{ s.rows }} rows · {{ s.columns|length }} columns</span></div>
+<label class="rolepick">Role
+<select name="role_{{ si }}" data-sheet="{{ si }}" class="rolesel">
+<option value="">Ignore this sheet</option>
+{% for rk, rv in canonical.items() %}<option value="{{ rk }}" {{ 'selected' if s.role==rk }}>{{ rv.label }}</option>{% endfor %}
+</select>
+</label>
+</div>
+
+{% for rk, rv in canonical.items() %}
+<div class="fieldmap" data-role="{{ rk }}" data-for="{{ si }}"{% if s.role!=rk %} hidden{% endif %}>
+<p class="muted small">{{ rv.hint }}</p>
+<div class="frows">
+{% for f in rv.fields %}
+<label class="frow">
+<span>{{ f.label }}{% if f.required %} <em>*</em>{% endif %}</span>
+<select name="map_{{ si }}_{{ f.key }}">
+<option value="">—</option>
+{% for c in s.columns %}<option value="{{ c.index }}" {{ 'selected' if s.map.get(f.key)==c.index }}>{{ c.name }}</option>{% endfor %}
+</select>
+</label>
+{% endfor %}
+</div>
+</div>
+{% endfor %}
+</div>
+{% endfor %}
+
+<div class="panel" style="margin-top:22px">
+<h3>Periods to compare</h3>
+{% if periods %}
+<div class="prow">
+<label>Previous <select name="prev_period">{% for p in periods %}<option {{ 'selected' if loop.index==periods|length-1 }}>{{ p }}</option>{% endfor %}</select></label>
+<label>Current <select name="cur_period">{% for p in periods %}<option {{ 'selected' if loop.last }}>{{ p }}</option>{% endfor %}</select></label>
+</div>
+{% else %}
+<p class="muted">No period column was detected yet. Map a "Period" column above, then come back.</p>
+<div class="prow"><label>Previous <input name="prev_period"></label><label>Current <input name="cur_period"></label></div>
+{% endif %}
+
+<h3 style="margin-top:18px">Materiality <span class="muted small">(leave blank to auto-set)</span></h3>
+<div class="prow">
+<label>Overall ₹ <input name="mat_overall" inputmode="numeric" placeholder="auto"></label>
+<label>Performance ₹ <input name="mat_performance" inputmode="numeric" placeholder="auto"></label>
+<label>Trivial ₹ <input name="mat_trivial" inputmode="numeric" placeholder="auto"></label>
+</div>
+
+<h3 style="margin-top:18px">Price-variance method</h3>
+<label class="prow"><select name="method">
+<option value="current_qty">Current-period quantities</option>
+<option value="previous_qty">Previous-period quantities</option>
+<option value="midpoint">Midpoint quantities</option>
+</select></label>
+</div>
+
+<details class="privacy">
+<summary>Privacy Control Centre — what leaves your device</summary>
+<ul class="list">
+<li><b>Local calculation engine:</b> every figure is computed by Python here. No file or transaction row is sent to the AI.</li>
+<li><b>AI data minimisation:</b> only column names and sanitised value shapes are ever sent, and only to suggest mappings.</li>
+<li><b>Files are not stored:</b> your uploads live in memory only while you map them.</li>
+</ul>
+<p class="muted small" style="margin-top:8px">Exactly what would be sent to the AI for mapping:</p>
+<div class="payload">
+{% for s in preview %}
+<div><b>{{ s.sheet }}</b> <span class="muted">({{ s.file }})</span>
+<table class="mini"><tr><th>Column</th><th>Kind</th><th>Shape (sanitised)</th></tr>
+{% for c in s.columns %}<tr><td>{{ c.name }}</td><td>{{ c.kind }}</td><td class="muted">{{ c.shape|join(', ') }}</td></tr>{% endfor %}
+</table></div>
+{% endfor %}
+</div>
+</details>
+
+<div class="dl"><button class="btn p" type="submit">Run the investigation</button>
+<a class="btn" href="{{ url_for('cl_home') }}">Start over</a></div>
+</form>
+</div></main>
+<script>
+document.querySelectorAll('.rolesel').forEach(sel=>{
+  const i=sel.dataset.sheet;
+  const upd=()=>document.querySelectorAll('.fieldmap[data-for="'+i+'"]').forEach(b=>{b.hidden=(b.dataset.role!==sel.value);});
+  sel.addEventListener('change',upd); upd();
+});
+</script>
+{% endblock %}

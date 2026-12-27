@@ -1,0 +1,50 @@
+{% extends "base.html" %}
+{% block title %}CostLens{% endblock %}
+{% block body %}
+<main class="page"><div class="wrap">
+<p class="muted"><a href="{{ url_for('tools') }}">Tools</a> · CostLens</p>
+<h1>CostLens</h1>
+<p class="sub">Upload your cost data, confirm what each column means, and get a reconciled,
+auditor-grade investigation of why consumption / cost of goods moved — with a bridge, a residual
+you can interrogate, anomaly checks and a downloadable workpaper.</p>
+
+<div class="clbanner">
+<b>Python does every calculation.</b> The AI only suggests column mappings and writes the narrative —
+it never invents a number, and you approve every mapping before anything is calculated.
+<span class="aistate">{{ 'AI brain: connected' if ai_on else 'AI brain: off — runs on built-in logic (set GEMINI_API_KEY to switch it on)' }}</span>
+</div>
+
+<div class="two" style="margin-top:28px;align-items:start">
+<div>
+<h2>Try a sample</h2>
+<p class="muted">Two very different businesses, same engine — to see how it adapts.</p>
+<form method="post" action="{{ url_for('cl_upload') }}" class="samples">
+<button class="card link" name="sample" value="foundry"><span class="tag">Demo</span><h3>Foundry</h3><p>Engineering castings — 8 quarters, item-level purchases, production, stock.</p><span class="more">Analyse →</span></button>
+<button class="card link" name="sample" value="textile"><span class="tag">Demo</span><h3>Textile mill</h3><p>Spinning — different columns, units and layout entirely.</p><span class="more">Analyse →</span></button>
+</form>
+</div>
+<div>
+<h2>Upload your own</h2>
+<form method="post" action="{{ url_for('cl_upload') }}" enctype="multipart/form-data" class="panel" style="display:grid;gap:14px">
+<label>Name this analysis<br><input name="client_label" placeholder="e.g. ABC Ltd — Q2 review" style="width:100%"></label>
+<label>Excel files (financials, purchases, production, stock, sales…)<br>
+<input type="file" name="files" accept=".xlsx,.xlsm" multiple required></label>
+<p class="muted" style="margin:0">Up to {{ max_mb }} MB each. Your files are held in memory only while you map them, and are never stored.</p>
+<button class="btn p" type="submit">Upload & map</button>
+</form>
+</div>
+</div>
+
+{% if recent %}
+<h2 style="margin-top:40px">Your analyses</h2>
+<table class="hist"><thead><tr><th>Analysis</th><th>Periods</th><th>Consumption %</th><th>When</th></tr></thead><tbody>
+{% for a in recent %}<tr>
+<td><a href="{{ url_for('cl_view', aid=a.id) }}">{{ a.client_label }}</a></td>
+<td>{{ a.prev_period }} → {{ a.cur_period }}</td>
+<td>{% if a.ratio_prev is not none %}{{ '%.1f'|format(a.ratio_prev*100) }}% → {{ '%.1f'|format(a.ratio_cur*100) }}%{% else %}—{% endif %}</td>
+<td>{{ a.created_at.strftime('%d %b %Y, %H:%M') }} UTC</td>
+</tr>{% endfor %}
+</tbody></table>
+{% endif %}
+</div></main>
+{% endblock %}

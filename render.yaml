@@ -14,3 +14,6 @@ services:
         sync: false
       - key: ANTHROPIC_API_KEY
         sync: false
+      # Optional: turns on CostLens AI column-mapping + narrative (free Gemini key).
+      - key: GEMINI_API_KEY
+        sync: false

@@ -1,0 +1,260 @@
+{% extends "base.html" %}
+{% block title %}{{ a.client_label }} · CostLens{% endblock %}
+{% block body %}
+<main class="page"><div class="wrap">
+<p class="muted"><a href="{{ url_for('cl_home') }}">CostLens</a> ·
+{{ a.created_at.strftime('%d %b %Y, %H:%M') }} UTC · engine v{{ r.engine_version }}
+· {{ 'AI narrative' if a.ai_used else 'built-in narrative' }}</p>
+<h1 style="overflow-wrap:anywhere">{{ a.client_label }}</h1>
+
+{% set h = r.headline %}
+{% if h %}
+{% set mv = (h.ratio_cur - h.ratio_prev) * 100 %}
+<div class="verdict {{ 'not_ready' if mv > 0.5 else ('notes' if mv|abs > 0.1 else 'ready') }}">
+<div><span class="vlabel">Consumption %</span>
+<b>{{ '%.2f'|format(h.ratio_prev*100) }}% → {{ '%.2f'|format(h.ratio_cur*100) }}%</b></div>
+<div class="cnt">
+<span>{{ '%+.2f'|format(mv) }} pp movement</span>
+<span>numerator {{ h.delta_num|inr }}</span>
+</div>
+</div>
+{% else %}
+<div class="clbanner">No financial summary was mapped, so the headline consumption % isn't available.
+The factor analysis and checks below still run on the operational data.</div>
+{% endif %}
+
+<div class="dl">
+<a class="btn p" href="{{ url_for('cl_report_dl', aid=a.id) }}">Download Excel workpaper</a>
+<a class="btn" href="{{ url_for('cl_home') }}">New analysis</a>
+</div>
+
+<!-- ===================== Bridge + Residual Detective ===================== -->
+<h2 style="margin-top:34px">Consumption bridge</h2>
+<p class="muted">Each bar is one factor CostLens could calculate. What the factors don't explain is shown as
+the <b>Unexplained residual</b> — the real audit question.</p>
+<div id="bridge" class="chart"></div>
+
+{% if r.residual is not none %}
+<div class="residual" id="residual">
+<h3>🔬 Residual Detective — {{ r.residual|inr }} unexplained</h3>
+<p class="muted small">Movement {{ r.delta_num|inr }} − explained factors {{ r.explained|inr }} = {{ r.residual|inr }}
+({{ '%.1f'|format((r.residual/r.delta_num*100) if r.delta_num else 0) }}% of the movement).</p>
+<p>The residual is not forced into a factor. It may be composed of:</p>
+<ul class="list small">
+<li>Cost categories not in the mapped data (overheads, power, consumables).</li>
+<li>Cut-off or stock-adjustment entries between the periods.</li>
+{% for c in r.capabilities if c.status != 'available' %}
+<li>{{ c.label }} could not be fully computed — {{ c.recommend or c.reason }}</li>
+{% endfor %}
+<li>Interaction effects between price and quantity (method: {{ r.method|replace('_',' ') }}).</li>
+</ul>
+</div>
+{% endif %}
+
+<!-- ===================== Findings ===================== -->
+<h2>Findings</h2>
+<p class="muted">Every finding carries an honesty label, its materiality, and a link to the exact calculation behind it.</p>
+{% for f in r.findings %}
+<article class="find {{ 'high' if f.materiality=='high' else ('medium' if f.materiality=='moderate' else 'low') }}" id="{{ f.finding_id }}">
+<header>
+<span class="ulabel u-{{ f.label }}">{{ labels[f.label] }}</span>
+<b>{{ f.title }}</b>
+{% if f.impact %}<span class="imp">{{ f.impact|inr }}</span>{% endif %}
+{% if f.materiality %}<span class="pill {{ 'high' if f.materiality=='high' else ('medium' if f.materiality=='moderate' else 'low') }}">{{ f.materiality }} materiality</span>{% endif %}
+</header>
+<p>{{ f.narrative }}</p>
+{% if f.hypotheses %}{% for hy in f.hypotheses %}<p class="hyp">{{ hy.text }} <em>({{ hy.status }})</em></p>{% endfor %}{% endif %}
+{% if f.evidence %}
+<div class="evid">Evidence:
+{% for cid in f.evidence %}<a class="chip" href="#calc-{{ cid }}">{{ cid }}</a>{% endfor %}
+</div>
+{% endif %}
+{% set chs = challenges.get(f.finding_id) %}
+{% if chs %}<div class="chlog">{% for c in chs %}<p class="small"><b>Challenge</b> — {{ c.text }} <span class="muted">({{ c.by }}, {{ c.at }})</span></p>{% endfor %}</div>{% endif %}
+<details class="challenge"><summary>Challenge this finding</summary>
+<form method="post" action="{{ url_for('cl_challenge', aid=a.id) }}">
+<input type="hidden" name="finding_id" value="{{ f.finding_id }}">
+<input name="text" placeholder="e.g. is this a grade shift, not a price rise?" aria-label="Challenge">
+<button class="btn" type="submit">Record challenge</button>
+</form></details>
+</article>
+{% endfor %}
+
+<!-- ===================== Figure Lineage ===================== -->
+<h2 id="lineage">Figure lineage</h2>
+<p class="muted">Every number traces back to a registered calculation — formula, inputs and source.</p>
+<div class="lineage">
+{% for c in r.calcs %}
+<div class="calc" id="calc-{{ c.calc_id }}">
+<div class="chead"><b>{{ c.calc_id }}</b> · {{ c.label }}
+<span class="pill {{ 'ready' if c.reconciliation=='reconciled' else 'medium' }}">{{ c.reconciliation }}</span></div>
+<p class="formula">{{ c.formula }}</p>
+<table class="mini"><tr><th>Input</th><th>Value</th><th>Source</th></tr>
+{% for x in c.inputs %}<tr><td>{{ x.name }}</td><td>{{ x.value }}</td><td class="muted">{{ x.source }}</td></tr>{% endfor %}
+<tr><td><b>Result</b></td><td><b>{% if c.unit=='INR' %}{{ c.value|inr }}{% else %}{{ c.value }} {{ c.unit }}{% endif %}</b></td><td></td></tr>
+</table>
+</div>
+{% endfor %}
+</div>
+
+<!-- ===================== Trend ===================== -->
+{% if r.trend %}
+<h2>8-period trend</h2>
+<p class="muted">Consumption % across every period, with a mean ± 2σ control band. A point outside the band is unusual.</p>
+<div id="trend" class="chart"></div>
+{% endif %}
+
+<!-- ===================== Capability map ===================== -->
+<h2>Investigation capability map</h2>
+<p class="muted">What your data can and cannot explain. CostLens never manufactures a conclusion from missing data.</p>
+<div class="caps">
+{% for c in r.capabilities %}
+<div class="cap cap-{{ c.status }}">
+<div><b>{{ c.label }}</b> <span class="pill {{ 'ready' if c.status=='available' else ('medium' if c.status=='partial' else 'high') }}">{{ c.status }}</span></div>
+<p class="muted small">{{ c.reason }}{% if c.recommend %} <br><b>To enable:</b> {{ c.recommend }}{% endif %}</p>
+</div>
+{% endfor %}
+</div>
+
+<!-- ===================== Comparability ===================== -->
+<h2>Period comparability</h2>
+<table class="hist"><thead><tr><th>Check</th><th>Status</th><th>Detail</th></tr></thead><tbody>
+{% for c in r.comparability %}<tr>
+<td>{{ c.check }}</td>
+<td><span class="pill {{ 'ready' if c.status=='passed' else ('high' if c.status=='changed' else 'medium') }}">{{ c.status.replace('_',' ') }}</span></td>
+<td class="muted">{{ c.detail }}</td></tr>{% endfor %}
+</tbody></table>
+
+<!-- ===================== Anomalies ===================== -->
+{% if r.anomalies %}
+<h2>Anomaly checks</h2>
+{% for an in r.anomalies %}
+{% if an.kind == 'benford' %}
+<h3>Benford's law — first digit of purchase values</h3>
+<p class="muted small">{{ an.data.n }} values · deviation (MAD) {{ an.data.mad }} · <b>{{ an.data.verdict }}</b></p>
+<div id="benford" class="chart" data-obs="{{ an.data.observed|tojson }}" data-exp="{{ an.data.expected|tojson }}"></div>
+{% elif an.kind == 'rate_outliers' %}
+<h3>Purchase-rate outliers vs previous period</h3>
+<p class="muted small">Shown with both rates, so a big % isn't read without its context.</p>
+<table class="hist"><thead><tr><th>Material</th><th>Prev rate</th><th>Current rate</th><th>Change</th></tr></thead><tbody>
+{% for o in an.data %}<tr><td>{{ o.material }}</td><td>{{ o.prev }}</td><td>{{ o.cur }}</td>
+<td><span class="pill {{ 'high' if o.change|abs > 15 else 'medium' }}">{{ '%+.1f'|format(o.change) }}%</span></td></tr>{% endfor %}
+</tbody></table>
+{% endif %}
+{% endfor %}
+{% endif %}
+
+<!-- ===================== Materiality lens ===================== -->
+<h2>Materiality</h2>
+<p class="muted small">Overall ₹{{ '{:,.0f}'.format(r.materiality.overall) }} ·
+performance ₹{{ '{:,.0f}'.format(r.materiality.performance) }} ·
+trivial ₹{{ '{:,.0f}'.format(r.materiality.trivial) }}. Each finding's bar is its impact against performance materiality.</p>
+<div class="matlens">
+{% for f in r.findings if f.impact %}
+<div class="matrow"><span class="mlabel">{{ f.title }}</span>
+<div class="bar"><div class="fill mat-{{ 'high' if f.materiality=='high' else ('moderate' if f.materiality=='moderate' else 'low') }}"
+  style="width:{{ [ (f.impact|abs / r.materiality.performance * 100), 100 ]|min }}%"></div></div>
+<span class="mval">{{ f.impact|inr }}</span></div>
+{% endfor %}
+</div>
+
+<!-- ===================== Custom KPI studio ===================== -->
+<h2 id="studio">Custom KPI studio</h2>
+<p class="muted">Define any metric over your mapped fields — it's computed by Python across every period.</p>
+<form method="post" action="{{ url_for('cl_kpi', aid=a.id) }}" class="kpiform">
+<input name="name" placeholder="KPI name, e.g. RM cost per good unit" required>
+<select name="table" id="kt">{% for t, fs in kpi_fields.items() %}<option value="{{ t }}">{{ t }}</option>{% endfor %}</select>
+<select name="num" id="kn"></select>
+<span>÷</span>
+<select name="den" id="kd"></select>
+<button class="btn p" type="submit">Add KPI</button>
+</form>
+{% for k in kpis %}
+<div class="kpi">
+<div class="khead"><b>{{ k.name }}</b>
+<span class="muted small">{{ k.table }}: {{ k.num }} ÷ {{ k.den }}</span>
+<form method="post" action="{{ url_for('cl_kpi_del', aid=a.id, idx=loop.index0) }}" style="margin-left:auto">
+<button class="linkbtn" title="Remove">remove</button></form></div>
+<div class="kbody">
+<div class="kval">{% if k.prev is not none %}{{ '%.3f'|format(k.prev) }} → {{ '%.3f'|format(k.cur) }}
+{% if k.change is not none %}<span class="pill {{ 'high' if k.change|abs>5 else 'medium' }}">{{ '%+.1f'|format(k.change) }}%</span>{% endif %}
+{% else %}<span class="muted">not available in both periods</span>{% endif %}</div>
+<div class="spark chart" data-x="{{ k.periods|tojson }}" data-y="{{ k.series|tojson }}"></div>
+</div>
+</div>
+{% endfor %}
+
+<!-- ===================== Audit replay ===================== -->
+<h2>Audit replay record</h2>
+<div class="panel"><dl>
+{% for key, val in a.replay().items() %}
+<div><dt>{{ key.replace('_',' ')|title }}</dt><dd style="overflow-wrap:anywhere">{{ val }}</dd></div>
+{% endfor %}
+</dl></div>
+
+</div></main>
+
+<script src="{{ url_for('static', filename='plotly.min.js') }}"></script>
+<script>
+const NAVY="#0b2a4a", UP="#b4432f", DOWN="#2f7d5b", GREY="#8a93a0";
+const money=v=>"₹"+Math.round(v).toLocaleString('en-IN');
+const base={displayModeBar:false,responsive:true};
+const font={family:"Inter,system-ui,sans-serif",size:12,color:"#16202c"};
+
+// Bridge waterfall
+(function(){
+  const el=document.getElementById('bridge'); if(!el||!window.Plotly) return;
+  const labels={{ r.factors|map(attribute='label')|list|tojson }};
+  const values={{ r.factors|map(attribute='value')|list|tojson }};
+  const residual={{ (r.residual if r.residual is not none else 0)|tojson }};
+  const delta={{ (r.delta_num if r.delta_num is not none else 0)|tojson }};
+  const x=[...labels], y=[...values], measure=labels.map(()=> 'relative');
+  {% if r.residual is not none %} x.push('Unexplained'); y.push(residual); measure.push('relative'); {% endif %}
+  x.push('Net movement'); y.push(delta); measure.push('total');
+  Plotly.newPlot(el,[{type:'waterfall',x,y,measure,
+     connector:{line:{color:GREY}},
+     decreasing:{marker:{color:DOWN}},increasing:{marker:{color:UP}},totals:{marker:{color:NAVY}},
+     text:y.map(money),textposition:'outside'}],
+   {margin:{t:20,r:10,b:60,l:70},font,yaxis:{title:'₹ impact',tickformat:',.0s',rangemode:'tozero'},
+    xaxis:{tickangle:-20}},base);
+})();
+
+// Trend with control band
+{% if r.trend %}(function(){
+  const t={{ r.trend|tojson }}; const el=document.getElementById('trend'); if(!el) return;
+  const band_u=t.periods.map(()=>t.upper), band_l=t.periods.map(()=>t.lower);
+  Plotly.newPlot(el,[
+    {x:t.periods,y:band_u,line:{width:0},hoverinfo:'skip',showlegend:false},
+    {x:t.periods,y:band_l,fill:'tonexty',fillcolor:'rgba(11,42,74,.07)',line:{width:0},hoverinfo:'skip',showlegend:false},
+    {x:t.periods,y:t.periods.map(()=>t.mean),line:{color:GREY,dash:'dot'},name:'mean'},
+    {x:t.periods,y:t.ratios,mode:'lines+markers',line:{color:NAVY},marker:{size:7},name:'consumption %'}
+  ],{margin:{t:10,r:10,b:40,l:50},font,yaxis:{title:'%',ticksuffix:'%'},legend:{orientation:'h'}},base);
+})();{% endif %}
+
+// Benford
+(function(){
+  const el=document.getElementById('benford'); if(!el) return;
+  const obs=JSON.parse(el.dataset.obs), exp=JSON.parse(el.dataset.exp);
+  const d=['1','2','3','4','5','6','7','8','9'];
+  Plotly.newPlot(el,[
+    {x:d,y:obs,type:'bar',name:'observed',marker:{color:NAVY}},
+    {x:d,y:exp,type:'scatter',mode:'lines+markers',name:'Benford',line:{color:UP}}
+  ],{margin:{t:10,r:10,b:30,l:40},font,yaxis:{ticksuffix:'%'},legend:{orientation:'h'}},base);
+})();
+
+// KPI sparklines
+document.querySelectorAll('.spark').forEach(el=>{
+  const x=JSON.parse(el.dataset.x||'[]'), y=JSON.parse(el.dataset.y||'[]'); if(!x.length) return;
+  Plotly.newPlot(el,[{x,y,mode:'lines+markers',line:{color:NAVY},marker:{size:5}}],
+    {margin:{t:6,r:6,b:20,l:34},font:{...font,size:10},height:120},base);
+});
+
+// KPI studio dependent dropdowns
+(function(){
+  const fields={{ kpi_fields|tojson }}; const kt=document.getElementById('kt'),kn=document.getElementById('kn'),kd=document.getElementById('kd');
+  if(!kt) return;
+  const fill=()=>{const fs=fields[kt.value]||[];[kn,kd].forEach(sel=>{sel.innerHTML='';fs.forEach(f=>{const o=document.createElement('option');o.value=o.textContent=f;sel.appendChild(o);});});};
+  kt.addEventListener('change',fill); fill();
+})();
+</script>
+{% endblock %}

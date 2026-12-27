@@ -1,3 +1,4 @@
+import json
 from datetime import datetime
 
 from flask_login import UserMixin
@@ -15,6 +16,7 @@ class User(UserMixin, db.Model):
     password_hash = db.Column(db.String(255), nullable=False)
     created_at = db.Column(db.DateTime, default=datetime.utcnow, nullable=False)
     scans = db.relationship("Scan", backref="user", lazy="dynamic", cascade="all, delete-orphan")
+    analyses = db.relationship("Analysis", backref="user", lazy="dynamic", cascade="all, delete-orphan")
 
     def set_password(self, pw):
         self.password_hash = generate_password_hash(pw)
@@ -68,6 +70,49 @@ class Finding(db.Model):
     signature = db.Column(db.String(300), nullable=False)
     dismissed = db.Column(db.Boolean, default=False)
     note = db.Column(db.String(500), default="")
+
+
+class Analysis(db.Model):
+    """One CostLens investigation. Raw rows are never stored — only derived
+    aggregates (the result, a per-period cube) and the audit-replay record."""
+    __tablename__ = "analyses"
+    id = db.Column(db.Integer, primary_key=True)
+    user_id = db.Column(db.Integer, db.ForeignKey("users.id"), nullable=False, index=True)
+    tool = db.Column(db.String(40), default="costlens", nullable=False)
+    client_label = db.Column(db.String(200), nullable=False)
+    cur_period = db.Column(db.String(60), nullable=False)
+    prev_period = db.Column(db.String(60), nullable=False)
+    result_json = db.Column(db.Text, default="{}")
+    cube_json = db.Column(db.Text, default="{}")
+    replay_json = db.Column(db.Text, default="{}")
+    kpis_json = db.Column(db.Text, default="[]")
+    challenges_json = db.Column(db.Text, default="{}")
+    ratio_cur = db.Column(db.Float, nullable=True)
+    ratio_prev = db.Column(db.Float, nullable=True)
+    residual = db.Column(db.Float, nullable=True)
+    ai_used = db.Column(db.Boolean, default=False)
+    created_at = db.Column(db.DateTime, default=datetime.utcnow, nullable=False)
+
+    def result(self):
+        return json.loads(self.result_json or "{}")
+
+    def cube(self):
+        return json.loads(self.cube_json or "{}")
+
+    def replay(self):
+        return json.loads(self.replay_json or "{}")
+
+    def kpis(self):
+        return json.loads(self.kpis_json or "[]")
+
+    def challenges(self):
+        return json.loads(self.challenges_json or "{}")
+
+    @property
+    def movement_pp(self):
+        if self.ratio_cur is None or self.ratio_prev is None:
+            return None
+        return (self.ratio_cur - self.ratio_prev) * 100
 
 
 class Dismissal(db.Model):

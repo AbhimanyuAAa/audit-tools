@@ -4,6 +4,7 @@ Flask-SQLAlchemy==3.1.1
 SQLAlchemy==2.1.10
 PyMySQL==1.2.4
 openpyxl==3.1.5
+pandas==3.1.2
 anthropic==2.23.0
 python-dotenv==1.2.4
 gunicorn==23.0.0
